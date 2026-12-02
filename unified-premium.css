@@ -125,3 +125,21 @@ body[data-premium-area=training] #fitlab-scene{background-position:center top;ba
 body[data-premium-area=training] #fitlab-scene::after{background:linear-gradient(180deg,#1119124d,#141c1473 37%,#111911fa 77%)}
 
 body[data-premium-area=diary] #xpCQuick button.xpEvoFoodPrimary{background:#dce7d7!important;color:#172218!important}
+
+#xpPremiumTraining{max-width:480px;margin-inline:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#xpPremiumTraining .plan-hero{position:relative;isolation:isolate;overflow:hidden;min-height:540px;display:flex;flex-direction:column;background:#171d15;color:#f5f4ed}
+#xpPremiumTraining .plan-photo{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#10160ff7,#10160f9c 21%,transparent 42%,#10160f13 60%,#10160fe0 89%,#10160f),linear-gradient(90deg,transparent 35%,#10160f4d 70%,#10160f88),var(--plan-photo,none) 34% 54% / auto 78% no-repeat}
+body[data-premium-avatar=m] .plan-photo{--plan-photo:url('premium/assets/f48d99395fcef653.webp')}
+body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1f2d52eef3.webp')}
+#xpPremiumTraining .plan-brand{padding:24px 20px 10px;font-size:12px;letter-spacing:1.6px;font-weight:800}
+#xpPremiumTraining .plan-intro,#xpPremiumTraining .plan-selector{padding:10px 20px}
+#xpPremiumTraining .plan-intro small,#xpPremiumTraining .plan-selector small{font-size:10px;letter-spacing:2px;color:#b1c2a3;font-weight:750}
+#xpPremiumTraining .plan-intro h2{font-size:42px;line-height:1;letter-spacing:-2px;margin:9px 0}
+#xpPremiumTraining .training-week{align-self:flex-end;margin:auto 20px}
+#xpPremiumTraining .ring-meter{width:132px;font-size:30px}
+#xpPremiumTraining .training-totals{margin:0 20px 20px;border-bottom:0}
+#xpPremiumTraining .training-totals dd{font-size:22px}
+#xpPremiumTraining .plan-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0}
+#xpPremiumTraining .plan-days button{min-width:0;min-height:48px;padding:4px;background:#20291e;color:#b1bea9;border-radius:12px}
+#xpPremiumTraining .plan-days button[aria-pressed=true]{background:#a6b69b;color:#152015}
+#xpPremiumTraining .plan-start{width:100%;min-height:50px;border:0;border-radius:14px;background:#a6b69b;color:#142015;font-weight:750}

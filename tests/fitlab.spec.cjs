@@ -2572,7 +2572,7 @@ test('Design Fidelity training and recovery show only recorded and planned value
  const ring=page.locator('#xpPremiumTraining .ring-meter');
  const planned=await page.evaluate(()=>makePlan(state.p).length);
  await expect(ring).toHaveText('0 / '+planned);
- await expect(page.locator('.training-avatar svg')).toBeVisible();
+ await expect(page.locator('#xpPremiumTraining .plan-photo')).toBeVisible();
  await page.evaluate(()=>{tab('today');xpOpen('coach')});
  const signals=page.locator('.recovery-rings .ring-meter');
  await expect(signals).toHaveText(['–','–','–']);
@@ -2685,4 +2685,31 @@ test('Progress Studio opens and focuses the existing training history beyond its
  await expect(panel.locator('[data-training-history-title]')).toBeFocused();
  await expect(panel.locator('[data-training-index="0"]')).toContainText('37 Min.');
  expect((await canonical(page)).trainingHistory).toEqual(before.trainingHistory);
+});
+
+test('Premium training start shows the actual week, plan selection and guarded workout entry',async({page})=>{
+ await ready(page,'f',false);
+ await page.goto('/?bereich=training');
+ const hero=page.locator('#xpPremiumTraining');
+ await expect(hero.getByRole('heading',{name:'Dein Training.'})).toBeVisible();
+ await expect(hero.locator('.plan-photo')).toHaveCSS('background-image',/1723fd1f2d52eef3/);
+ const plan=await page.evaluate(()=>makePlan(state.p));
+ await expect(hero.locator('.ring-meter')).toHaveText('0 / '+plan.length);
+ await page.evaluate(async()=>{
+  const slot=makePlan(state.p)[0];
+  state.trainingHistory=[{date:dateKey(),type:slot.type,planDay:slot.day,origin:'weekly',items:[{id:slot.items[0].id,sets:[{reps:8,weight:0,done:true}]}]}];
+  await save();render();
+ });
+ await expect(hero.locator('.ring-meter')).toHaveText('1 / '+plan.length);
+ await hero.locator('[data-plan-index="1"]').click();
+ await expect(hero.locator('[data-plan-index="1"]')).toHaveAttribute('aria-pressed','true');
+ await expect(hero.locator('.training-totals dd')).toHaveText([plan[1].duration+' Min.',String(plan[1].items.length),String(plan[1].items.reduce((sum,it)=>sum+it.sets,0))]);
+ await page.evaluate(async()=>{await xpSaveRecoveryCheck({sleep:4,energy:1,soreness:4});render();});
+ expect(await page.evaluate(()=>xpBTrainingState().canStart)).toBe(false);
+ await expect(hero.locator('[data-plan-start]:enabled')).toHaveCount(0);
+ await page.evaluate(async()=>{await xpSaveRecoveryCheck({sleep:8,energy:5,soreness:0});render();});
+ await hero.locator('[data-plan-index="1"]').click();
+ await hero.locator('[data-plan-start]').click();
+ await expect(page.locator('#xpPremiumWorkout')).toBeVisible();
+ expect((await canonical(page)).trainingDraft.day).toBe(plan[1].day);
 });

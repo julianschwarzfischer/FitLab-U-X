@@ -3030,14 +3030,17 @@ const xpPremiumSurface=window.fitLabPremium?.attach({
   return {used:totals(date),target:xp22Target(date)};
  },
  trainingWeek(){
-  const plan=makePlan(state.p), slot=planToday131();
-  const configuredMinutes=Number(state.p.minutes);
+  const plan=makePlan(state.p),index=selectedTrainingDay??xpPlanIndex(plan),slot=plan[index];
   return {
    complete:plan.filter(item=>xpPlanResult(item,xpThisWeek).kind==='full').length,total:plan.length,
-   avatar:xpAvatarSVG(xpPrefs.avatar||state.p.sex,'front',false),
-   workout:slot?{minutes:configuredMinutes,exercises:slot.items.length,sets:slot.items.reduce((sum,item)=>sum+(coachPreset(item.id)?.sets??item.sets),0)}:null
+   days:dayNames.map((label,day)=>({label,index:plan.findIndex(item=>item.day===day)})),index,
+   title:slot?titles[slot.type]:'Kein aktiver Wochenplan',
+   start:slot?{day:slot.day,label:xpPlanStartLabel(slot),enabled:xpBTrainingState().canStart}:null,
+   workout:slot?{minutes:slot.duration,exercises:slot.items.length,sets:slot.items.reduce((sum,item)=>sum+(coachPreset(item.id)?.sets??item.sets),0)}:null
   };
  },
+ startPlanDay(day){if(xpBTrainingState().canStart&&makePlan(state.p).some(slot=>slot.day===day))return beginAt(0,day);},
+ selectPlanDay(index){if(Number.isInteger(index)&&makePlan(state.p)[index])selectSession(index);},
  recovery(){return {check:xpToday(),guidance:recoveryHTML(),view:xpView}},
  openCheck(){xpOpen('check')},
  workout(){

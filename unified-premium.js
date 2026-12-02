@@ -35,11 +35,20 @@
     const anchor=document.getElementById('xpTrainingChoice');
     if(!anchor)return;
     const week=appendBefore(anchor,'xpPremiumTraining');
-    const {complete,total,avatar,workout}=api.trainingWeek();
-    setMarkup(week,`<div class="training-overview"><div class="training-avatar" aria-hidden="true">${avatar}</div><div class="training-week"><h3>Deine Trainingswoche</h3>
-     ${total?meter(complete,total,complete+' von '+total+' geplanten Einheiten',' / '+total)+'<small>Einheiten diese Woche</small>':'<p>Kein aktiver Wochenplan verfügbar.</p>'}</div></div>
-     <dl class="training-totals"><div><dt>Heute geplant</dt><dd>${workout?workout.minutes+' Min.':'–'}</dd></div>
-     <div><dt>Übungen</dt><dd>${workout?.exercises??'–'}</dd></div><div><dt>Sätze geplant</dt><dd>${workout?.sets??'–'}</dd></div></dl>`);
+    const {complete,total,days,index,title,workout,start}=api.trainingWeek();
+    setMarkup(week,`<div class="plan-hero"><div class="plan-photo" aria-hidden="true"></div>
+     <div class="plan-brand">╫ FITNESS LAB</div><div class="plan-intro"><small>PREMIUM TRAINING</small><h2>Dein Training.</h2><p>Jede Wiederholung bringt dich weiter.</p></div>
+     <div class="training-week">${total?meter(complete,total,complete+' von '+total+' geplanten Einheiten',' / '+total)+'<small>Einheiten diese Woche</small>':'<p>Kein aktiver Wochenplan verfügbar.</p>'}</div>
+     <dl class="training-totals"><div><dt>Geplante Dauer</dt><dd>${workout?workout.minutes+' Min.':'–'}</dd></div>
+     <div><dt>Übungen</dt><dd>${workout?.exercises??'–'}</dd></div><div><dt>Sätze geplant</dt><dd>${workout?.sets??'–'}</dd></div></dl></div>
+     <div class="plan-selector"><small>DEINE TRAININGSWOCHE</small><div class="plan-days">${days.map(day=>`<button type="button" data-plan-index="${day.index}" ${day.index<0?'disabled':`aria-pressed="${day.index===index}"`}>${safe(day.label)}</button>`).join('')}</div>
+     <h3>${safe(title)}</h3>${start?`<button type="button" class="plan-start" data-plan-start="${start.day}" ${start.enabled?'':'disabled'}>${safe(start.label)}</button>`:''}</div>`);
+    week.onclick=event=>{
+     const day=event.target.closest('button[data-plan-index]');
+     if(day&&!day.disabled)api.selectPlanDay(Number(day.dataset.planIndex));
+     const startButton=event.target.closest('button[data-plan-start]');
+     if(startButton&&!startButton.disabled)api.startPlanDay(Number(startButton.dataset.planStart));
+    };
    }
    if(area==='workout'){
     const anchor=document.querySelector('#trainingout .workHero');
