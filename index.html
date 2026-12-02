@@ -3198,7 +3198,10 @@ function studioRouteRead(route,options={}){
   const key=Object.hasOwn(metrics,metric)?metric:'weight', [label,unit]=metrics[key];
   return block('Körper & Regeneration',`<label>Messgröße<select id="metric">${Object.entries(metrics).map(([id,labels])=>`<option value="${id}" ${id===key?'selected':''}>${labels[0]}</option>`).join('')}</select></label>`+chart65(series65(data,key),label,unit));
  };
- const training=()=>block('Training & Verlauf',data.sessions.length?`<p>${data.sessions.length} dokumentierte Einheiten</p><ul>${data.sessions.slice().reverse().map(session=>`<li>${dateDE(session.date)} · ${esc(titles[session.type]||session.type||'Training')}</li>`).join('')}</ul><button type="button" data-route="training">Training und Historie öffnen</button>`:'<p>Keine abgeschlossenen Einheiten im Zeitraum.</p>');
+ const training=()=>{
+  const summary=data.sessions.length?`<p>${data.sessions.length} dokumentierte Einheiten</p><ul>${data.sessions.slice().reverse().map(session=>`<li>${dateDE(session.date)} · ${esc(titles[session.type]||session.type||'Training')}</li>`).join('')}</ul>`:'<p>Keine abgeschlossenen Einheiten im Zeitraum.</p>';
+  return block('Training & Verlauf',summary+'<button type="button" data-route="training-history">Trainingshistorie öffnen</button>');
+ };
  const nutrition=()=>block('Ernährung',data.logs.length?chart65(data.logs,'Aufnahme an vollständig erfassten Tagen','kcal',0):'<p>Keine vollständig erfassten Ernährungstage im Zeitraum.</p>');
  const markup=section==='Körper'?body():section==='Training'?training():section==='Ernährung'?nutrition():body()+training()+nutrition();
  return {markup,portrait:!data.days.length?'n':(xpPrefs.avatar||state.p.sex)==='m'?'m':'f'};
@@ -3240,6 +3243,11 @@ async function studioSaveProfile(patch,expected,avatar){
  return 'Profil gespeichert.';
 }
 function studioNavigateRoute(destination){
+ if(destination==='training-history'){
+  tab('training');
+  xpShowTrainingHistory();
+  return;
+ }
  if(destination==='goal'){xpGoalOpen();return;}
  if(secondaryStudioRoutes.has(destination)){
   xpPersonalHide();studioScreen?.remove();

@@ -2667,3 +2667,22 @@ test('Premium dashboard reflects saved cockpit selection and order after reload'
  await expect(labels).toHaveText(['Training','Wasser','Protein','Coach']);
  await expect(dashboard.locator('.tile[data-metric=water] strong')).toHaveText('0,00 l');
 });
+
+test('Progress Studio opens and focuses the existing training history beyond its period filter',async({page})=>{
+ await ready(page,'m',false);
+ await page.evaluate(async()=>{
+  state.trainingHistory=[{date:coachDate(-40),type:'full',minutes:37,items:[{id:'bp',sets:[{reps:8,weight:14,done:true}]}]}];
+  await save();
+ });
+ const before=await canonical(page);
+ await page.goto('/?bereich=progress');
+ const studio=page.locator('fitlab-studio');
+ await studio.getByRole('button',{name:'Training',exact:true}).click();
+ await expect(studio).toContainText('Keine abgeschlossenen Einheiten im Zeitraum.');
+ await studio.getByRole('button',{name:'Trainingshistorie öffnen'}).click();
+ const panel=page.locator('#xpTrainingHistory');
+ await expect(panel).toHaveAttribute('open','');
+ await expect(panel.locator('[data-training-history-title]')).toBeFocused();
+ await expect(panel.locator('[data-training-index="0"]')).toContainText('37 Min.');
+ expect((await canonical(page)).trainingHistory).toEqual(before.trainingHistory);
+});
