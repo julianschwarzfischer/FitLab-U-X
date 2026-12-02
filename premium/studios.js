@@ -58,6 +58,37 @@ window.fitLabStudios=(()=>{
      root.querySelectorAll('[name=theme]').forEach(field=>{
       field.checked=field.value===model.theme;field.onchange=()=>{try{commands.theme(field.value);notify('Darstellung gespeichert.');}catch(error){notify(error.message);}};
      });
+     const toggle=$('[data-cockpit]'),options=$('#cockpit-options');
+     function renderOptions(){
+      const {metrics,tiles}=read('cockpit');
+      const keys=[...tiles,...Object.keys(metrics).filter(key=>!tiles.includes(key))];
+      options.replaceChildren();
+      for(const key of keys){
+       const row=document.createElement('div'),label=document.createElement('label'),field=document.createElement('input');
+       row.className='settingrow';field.type='checkbox';field.checked=tiles.includes(key);
+       label.append(field,' '+metrics[key]);row.append(label);
+       function change(action){
+        commands.cockpit(key,action);renderOptions();
+        options.querySelector('[data-focus="'+key+'-'+action+'"]:not(:disabled)')?.focus();
+       }
+       field.dataset.focus=key+'-toggle';field.onchange=()=>change('toggle');
+       if(field.checked){
+        const controls=document.createElement('div');controls.className='chips';
+        for(const [action,text,disabled] of [['up','↑',key===tiles[0]],['down','↓',key===tiles.at(-1)]]){
+         const button=document.createElement('button');button.type='button';button.className='chip';
+         button.textContent=text;button.disabled=disabled;button.dataset.focus=key+'-'+action;
+         button.setAttribute('aria-label',metrics[key]+(action==='up'?' nach oben':' nach unten'));
+         button.onclick=()=>change(action);controls.append(button);
+        }
+        row.append(controls);
+       }
+       options.append(row);
+      }
+     }
+     toggle.onclick=()=>{
+      options.hidden=!options.hidden;toggle.setAttribute('aria-expanded',String(!options.hidden));
+      toggle.textContent=options.hidden?'Öffnen ›':'Schließen';if(!options.hidden)renderOptions();
+     };
      root.querySelectorAll('[data-route]').forEach(button=>button.onclick=()=>navigate(button.dataset.route));
     }else if(route==='recovery'){
      const sleep=$('#sleep');

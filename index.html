@@ -3180,6 +3180,7 @@ let studioRoutes;
 const secondaryStudioRoutes=new Set(['settings','identity','progress','vault','recovery']);
 function studioRouteRead(route,options={}){
  if(route==='settings')return {name:xpPrefs.name,theme:xpDisplayTheme};
+ if(route==='cockpit')return {tiles:xpPrefs.tiles.filter(xpAllowed),metrics:Object.fromEntries(Object.entries(xpMetrics).filter(([key])=>xpAllowed(key)))};
  if(route==='recovery')return {today:xpAClone(xpToday()),guidance:recoveryHTML(),blocked:xpSafetyDecision().training.locked};
  if(route==='identity')return xpAClone({profile:state.p,avatar:xpPrefs.avatar,selects,fields});
  if(route!=='progress')throw TypeError('Unbekannte Ansicht');
@@ -3247,6 +3248,16 @@ function studioNavigateRoute(destination){
     async restore(staged){const count=await xpRestoreBackup(staged);return 'Sicherung gespeichert. '+count+' Ernährungseinträge.';},
     name(value){xpSetName(value);if(xpPrefs.name!==value.trim().slice(0,40))throw Error('Name konnte nicht gespeichert werden.');},
     theme(value){if(!['','auto','light','dark'].includes(value))throw Error('Ungültige Darstellung.');xpChangeDisplayTheme(value);if(xpDisplayTheme!==value)throw Error('Darstellung konnte nicht gespeichert werden.');},
+    cockpit(key,action){
+     if(!Object.hasOwn(xpMetrics,key)||!xpAllowed(key))throw Error('Kennzahl nicht verfügbar.');
+     if(action==='toggle')xpToggle(key);
+     else if(action==='up'||action==='down'){
+      const visible=xpPrefs.tiles.filter(xpAllowed),index=visible.indexOf(key);
+      const neighbor=visible[index+(action==='up'?-1:1)];
+      if(index<0||!neighbor)return;
+      xpMove(key,xpPrefs.tiles.indexOf(neighbor)-xpPrefs.tiles.indexOf(key));
+     }else throw Error('Unbekannte Cockpit-Aktion.');
+    },
     profile:studioSaveProfile,
     async recovery(values){if(!await xpSaveRecoveryCheck(values))throw Error('Bitte vervollständige alle drei Werte.');render();return 'Check-in gespeichert.';}
    }

@@ -92,3 +92,17 @@ test('Recovery reference stores a real check-in and reports the existing trainin
  await expect(view.locator('#notice')).toHaveText('Check-in gespeichert.');
  expect(await page.evaluate(async()=>{const data=await xpIDBRead();return [data.coach.days[dateKey()].sleep,data.coach.days[dateKey()].energy,data.coach.days[dateKey()].soreness,xpSafetyDecision().training.locked]})).toEqual([4.5,1,4,true]);
 });
+
+test('Settings Studio persists cockpit selection and order after reload',async({page})=>{
+ await page.goto('/?bereich=settings');
+ const studio=page.locator('fitlab-studio');
+ await studio.locator('[data-cockpit]').click();
+ await studio.getByLabel('Protein',{exact:true}).check();
+ await studio.getByRole('button',{name:'Protein nach oben'}).click();
+ const saved=await page.evaluate(()=>JSON.parse(fitStore161.getItem(xpKey)).tiles);
+ expect(saved).toEqual(['nutrition','training','water','protein','coach']);
+ await page.reload();
+ await studio.locator('[data-cockpit]').click();
+ await expect(studio.getByLabel('Protein',{exact:true})).toBeChecked();
+ await expect(studio.locator('#cockpit-options label').nth(3)).toHaveText(' Protein');
+});
