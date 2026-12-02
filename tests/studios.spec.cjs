@@ -106,3 +106,17 @@ test('Settings Studio persists cockpit selection and order after reload',async({
  await expect(studio.getByLabel('Protein',{exact:true})).toBeChecked();
  await expect(studio.locator('#cockpit-options label').nth(3)).toHaveText(' Protein');
 });
+
+test('Regular routes connect settings, goal planning, onboarding and the food diary',async({page})=>{
+ await page.goto('/?bereich=settings');
+ const studio=page.locator('fitlab-studio');
+ await studio.getByRole('button',{name:'Persönliches Ziel prüfen'}).click();
+ await expect(page.locator('fitlab-goal')).toBeVisible();
+ await page.goto('/');
+ await page.getByRole('button',{name:/Profil einrichten/}).first().click();
+ await expect(studio.locator('form')).toBeVisible();
+ await page.goto('/?bereich=progress');
+ await expect(studio.getByRole('heading',{name:/Progress Studio/})).toBeVisible();
+ await page.evaluate(()=>tab('nutrition'));
+ await expect(page.locator('fitlab-food-studio')).toBeVisible();
+});
