@@ -120,3 +120,22 @@ test('Regular routes connect settings, goal planning, onboarding and the food di
  await page.evaluate(()=>tab('nutrition'));
  await expect(page.locator('fitlab-food-studio')).toBeVisible();
 });
+
+test('Recovery Studio opens existing coach details and preserves the active training protection',async({page})=>{
+ await page.goto('/?bereich=recovery');
+ const studio=page.locator('fitlab-studio');
+ await studio.locator('#sleep').fill('4.5');
+ await studio.locator('#energy').getByRole('button',{name:'1',exact:true}).click();
+ await studio.locator('#sore').getByRole('button',{name:'4',exact:true}).click();
+ await studio.getByRole('button',{name:'Check-in auswerten'}).click();
+ await expect(studio.locator('#notice')).toHaveText('Check-in gespeichert.');
+ const snapshot=()=>page.evaluate(async()=>({record:await xpIDBRead(),advice:xp15Advice(),locked:xpSafetyDecision().training.locked}));
+ const before=await snapshot();
+ expect(before.locked).toBe(true);
+ await studio.getByRole('button',{name:'Coach-Details öffnen'}).click();
+ const coach=page.locator('#adaptivecoach');
+ await expect(coach).toBeVisible();
+ await expect(coach.getByRole('heading',{name:'Dein adaptiver Coach'})).toBeFocused();
+ await expect(coach.locator('#coachstatus')).toContainText('Erholung priorisieren');
+ expect(await snapshot()).toEqual(before);
+});

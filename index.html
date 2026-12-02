@@ -3243,6 +3243,13 @@ async function studioSaveProfile(patch,expected,avatar){
  return 'Profil gespeichert.';
 }
 function studioNavigateRoute(destination){
+ if(destination==='coach'){
+  tab('today');
+  xpOpen('coach');
+  const heading=$('adaptivecoach')?.querySelector('h3');
+  if(heading){heading.tabIndex=-1;heading.focus();}
+  return;
+ }
  if(destination==='training-history'){
   tab('training');
   xpShowTrainingHistory();

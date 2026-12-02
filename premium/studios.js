@@ -91,6 +91,7 @@ window.fitLabStudios=(()=>{
      };
      root.querySelectorAll('[data-route]').forEach(button=>button.onclick=()=>navigate(button.dataset.route));
     }else if(route==='recovery'){
+     $('[data-route=coach]').onclick=()=>navigate('coach');
      const sleep=$('#sleep');
      const readForm=selector=>{const button=$(selector+' [aria-pressed=true]');return button?Number(button.textContent):null;};
      function refresh(fill){
