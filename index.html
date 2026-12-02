@@ -2338,7 +2338,22 @@ function xpEvolutionTraining(){
    if(node===h||node===steps||node===guide||node.classList.contains('dashcaps')||rows.includes(node))continue;
    options.append(node);
   }
-  h.after(...rows);
+  const labels=[...rows[0].querySelectorAll('label')];
+  const unitLabel=labels[0].textContent.split(' · ').at(-1);
+  const completed=rows.filter(row=>row.classList.contains('done63')).length;
+  const header=document.createElement('div');
+  header.className='set-panel-head';
+  header.innerHTML=`<div><strong>Deine Sätze.</strong><small>${completed} / ${rows.length} Sätze</small></div>
+   <div class="set-columns"><span>Satz</span>${labels[1]?'<span>'+esc(labels[1].textContent)+'</span>':''}<span>${esc(unitLabel)}</span><span aria-label="Bestätigung">✓</span></div>`;
+  header.classList.toggle('time-only',labels.length===1);
+  rows.forEach((row,index)=>{
+   const number=document.createElement('b');number.textContent=index+1;number.setAttribute('aria-hidden','true');
+   row.prepend(number);
+   row.classList.toggle('time-only',labels.length===1);
+   row.querySelector('button').setAttribute('aria-pressed',String(row.classList.contains('done63')));
+  });
+  rows.at(-1).classList.add('set-panel-end');
+  h.after(header,...rows);
   let tail=rows.at(-1);
   for(const button of options.querySelectorAll('button[onclick^="addSet("],button[onclick^="startPause("]')){
    if(button.matches('[onclick^="addSet("]'))button.textContent='+ Satz hinzufügen';

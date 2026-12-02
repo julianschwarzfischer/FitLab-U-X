@@ -2713,3 +2713,23 @@ test('Premium training start shows the actual week, plan selection and guarded w
  await expect(page.locator('#xpPremiumWorkout')).toBeVisible();
  expect((await canonical(page)).trainingDraft.day).toBe(plan[1].day);
 });
+
+test('Immersive set entry persists load, repetitions and confirmation after reopening',async({page})=>{
+ await ready(page,'m',false);
+ await page.goto('/?bereich=training');
+ await page.locator('#xpPremiumTraining [data-plan-start]').click();
+ const card=page.locator('#trainingout .workFocus:visible');
+ const row=card.locator('.setline').first();
+ await expect(card.locator('.set-panel-head')).toContainText('Deine Sätze.');
+ const inputs=row.getByRole('spinbutton');
+ await inputs.nth(1).fill('12.5');
+ await inputs.first().fill('9');
+ await row.getByRole('button').click();
+ const stored=async()=>(await canonical(page)).trainingDraft?.items[0].sets[0];
+ await expect.poll(stored).toMatchObject({weight:12.5,reps:9,done:true});
+ await page.reload();
+ await expect(inputs.nth(1)).toHaveValue('12.5');
+ await expect(inputs.first()).toHaveValue('9');
+ await expect(row.getByRole('button')).toHaveAttribute('aria-pressed','true');
+ await expect(card.locator('.set-panel-head small')).toHaveText(/^1 \/ /);
+});

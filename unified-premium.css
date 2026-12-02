@@ -143,3 +143,27 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
 #xpPremiumTraining .plan-days button{min-width:0;min-height:48px;padding:4px;background:#20291e;color:#b1bea9;border-radius:12px}
 #xpPremiumTraining .plan-days button[aria-pressed=true]{background:#a6b69b;color:#152015}
 #xpPremiumTraining .plan-start{width:100%;min-height:50px;border:0;border-radius:14px;background:#a6b69b;color:#142015;font-weight:750}
+
+/* Immersive Workout: the original set inputs and confirmation button remain live. */
+#trainingout .workFocus .set-panel-head,
+#trainingout .workFocus .setline{
+ --set-grid:30px minmax(0,1fr) minmax(0,1fr) 44px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:#f5f4ed;background:#162017df;border:1px solid #c1ceb344;
+}
+#trainingout .workFocus .time-only{--set-grid:30px minmax(0,1fr) 44px}
+#trainingout .workFocus .set-panel-head{padding:17px 12px 0;border-radius:21px 21px 0 0;border-bottom:0}
+.set-panel-head>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.set-panel-head strong{font-size:21px;letter-spacing:-.4px}
+.set-panel-head small,.set-panel-head .set-columns{font-size:11px;color:#bfd0b5}
+.set-panel-head .set-columns,#trainingout .workFocus .setline{display:grid;grid-template-columns:var(--set-grid);align-items:center;gap:8px}
+.set-panel-head .set-columns{padding-top:12px}
+#trainingout .workFocus .setline{margin:0;padding:9px 12px;border-top:0;border-bottom-color:#b1c5a62c;border-radius:0}
+#trainingout .workFocus .setline.set-panel-end{border-radius:0 0 21px 21px}
+#trainingout .workFocus .setline label{font-size:0;line-height:1;margin:0}
+#trainingout .workFocus .setline label:nth-of-type(2){grid-column:2;grid-row:1}
+#trainingout .workFocus .setline:not(.time-only) label:first-of-type{grid-column:3;grid-row:1}
+#trainingout .workFocus .setline input{width:100%;min-width:0;background:#0e170ed9;color:white;border:1px solid #9db09670;border-radius:10px;min-height:46px;font-size:18px;text-align:center}
+#trainingout .workFocus .setline button{grid-column:-2;grid-row:1;min-height:44px;margin:0;padding:0;border:1px solid #9db09670;border-radius:12px;background:#1a281b;font-size:0}
+#trainingout .workFocus .setline button::before{content:'';display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid #bbcaaf;border-radius:6px;vertical-align:middle}
+#trainingout .workFocus .setline button[aria-pressed=true]::before{content:'✓';background:#b4c6a5;color:#162017;font-size:18px}
