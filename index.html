@@ -2775,12 +2775,12 @@ function xpPersonalData(){
  const planDetail=!tr?'Das Trainingsmodul ist deaktiviert.':gate.locked?gate.reason:gate.hasDraft?'Deine offene Einheit ist im Trainingsbereich verfügbar.':slot?slotDetail:hasPlan?'Heute ist keine Einheit vorgesehen.':'Aus deinen aktuellen Profilangaben liegt kein Trainingsplan vor.';
  const planStatus=gate.locked&&tr?'Trainingsstart pausiert':gate.hasDraft&&tr?'Fortsetzen oder prüfen':slot?xp13Done()?'Heute bereits absolviert':'Heute geplant':'Trainingsplan';
  const form=Number.isFinite(check.energy)?fmt(check.energy,0)+' / 5':'–';
- const tiles=xpDesignStoryTiles();
- if(!en)tiles[2]={value:'–',note:'Modul deaktiviert'};
- if(!tr)tiles[1]={value:'–',note:'Modul deaktiviert'};
- if(Number.isFinite(check.energy)){
-  tiles[0]={value:form,note:'Heutige Angabe',ratio:check.energy/5};
- }
+ const data=xpTileData();
+ const destinations={nutrition:'diary',protein:'diary',fiber:'diary',water:'diary',training:'training',weight:'progress',waist:'progress',recovery:'check',coach:'coach'};
+ const tiles=xpPrefs.tiles.filter(xpAllowed).map(key=>{
+  const [value,note,percent]=data[key];
+  return {key,label:xpMetrics[key],destination:destinations[key],value,note,ratio:Number.isFinite(percent)?percent/100:null};
+ });
  return {
   choice:xpPersonalPreference().choice,disabled:[...(!en?['nutrition']:[]),...(!tr?['training']:[])],tiles,
   greeting:`${new Date().getHours()<11?'Guten Morgen':new Date().getHours()<18?'Hallo':'Guten Abend'}${xpPrefs.name?', '+xpPrefs.name:''}! Hier beginnt dein Tag mit FITNESS LAB.`,
@@ -2799,6 +2799,7 @@ function xpPersonalHide(){
  xpPersonalScreen.host.remove();
 }
 function xpPersonalNavigate(destination){
+ if(destination==='diary'){tab('nutrition');return;}
  if(regularStudios){
   if(destination==='check')return studioNavigateRoute('recovery');
   if(destination==='settings'||destination==='progress')return studioNavigateRoute(destination);

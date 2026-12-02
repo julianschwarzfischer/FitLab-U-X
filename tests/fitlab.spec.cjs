@@ -2649,3 +2649,21 @@ test('Design Fidelity chips stay operable with keyboard and keep protection fiel
  await form.getByRole('button',{name:'Speichern'}).click();
  await expect.poll(async()=> (await canonical(page)).nutritionProtection.selection.allergy).toContain('Milch');
 });
+
+test('Premium dashboard reflects saved cockpit selection and order after reload',async({page})=>{
+ await ready(page,'m',false);
+ const dashboard=page.locator('fitlab-personal-dashboard');
+ await dashboard.getByRole('link',{name:'Einstellungen'}).click();
+ const studio=page.locator('fitlab-studio');
+ await studio.locator('[data-cockpit]').click();
+ await studio.getByLabel('Kalorien',{exact:true}).uncheck();
+ await studio.getByLabel('Protein',{exact:true}).check();
+ await studio.getByRole('button',{name:'Protein nach oben'}).click();
+ await studio.getByRole('button',{name:'Zurück'}).click();
+ const labels=dashboard.locator('.tiles .tile > span');
+ await expect(labels).toHaveText(['Training','Wasser','Protein','Coach']);
+ await page.goto('/');
+ await page.reload();
+ await expect(labels).toHaveText(['Training','Wasser','Protein','Coach']);
+ await expect(dashboard.locator('.tile[data-metric=water] strong')).toHaveText('0,00 l');
+});

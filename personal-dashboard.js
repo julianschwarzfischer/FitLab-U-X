@@ -27,14 +27,14 @@ main > section > .dashboard {padding:16px 24px 18px;}
 <section class="nutrition" id="ernaehrung"><div class="copy"><div class="eyebrow">02 · Ernährung</div><h2>Ernährung,<br/>die zu dir passt.</h2><p>Nährstoffreich, alltagstauglich und genussvoll – für Energie, Leistung und Balance.</p></div><a aria-label="Deine Ernährung öffnen" class="photo chapter-link" href="?bereich=nutrition" data-destination="nutrition"><img alt="Lachs, Gemüse und Getreide in einer Keramikschale" src="media/design-first/nutrition.webp" width="724" height="543"/></a><div class="chapter-info"><div class="metrics"><div class="metric"><small>Kalorien</small><strong data-value="calories">–</strong><em data-value="calorieGoal"></em></div><div class="metric"><small>Protein</small><strong data-value="protein">–</strong><em data-value="proteinGoal"></em></div><div class="metric"><small data-value="budgetLabel">Übrig</small><strong data-value="budget">–</strong><em>kcal</em></div></div><div class="track" style="margin-top:16px"><i style="width:0%"></i></div><a class="action" href="?bereich=nutrition" data-destination="nutrition">Ernährung öffnen <b aria-hidden="true">↗</b></a></div></section>
 <section class="training" id="training"><div class="copy"><div class="eyebrow">03 · Training</div><h2>Training<br/>mit Plan.</h2><p>Gezielte Workouts, die dich stärken, fordern und messbar voranbringen.</p></div><a aria-label="Dein Training öffnen" class="photo chapter-link" href="?bereich=training" data-destination="training"><img alt="Athletin beim Goblet Squat" class="female-photo" id="train" src="media/design-first/training-female.webp" width="444" height="402"/><img alt="Athlet beim Goblet Squat" class="male-photo" src="media/design-first/training-male.webp" width="444" height="402"/></a><div class="chapter-info"><div class="status"><span data-value="planStatus"></span><div data-value="planDetail"></div></div><a class="action" href="?bereich=training" data-destination="training">Zum Training <b aria-hidden="true">↗</b></a></div></section>
 <section class="recovery" id="regeneration"><div class="copy"><div class="eyebrow">04 · Regeneration</div><h2>Erholung ist Teil<br/>des Erfolgs.</h2><p>Regeneriere bewusst, reduziere Stress und fülle deine Energiereserven auf.</p></div><a aria-label="Deine Regeneration öffnen" class="photo chapter-link" href="?bereich=check" data-destination="check"><img alt="Ruhige Fensterszene mit Wasser, Notizbuch und Decke" src="media/design-first/recovery.webp" width="724" height="543"/></a><div class="chapter-info"><div class="status"><span data-value="coachTitle"></span><a class="coach-link" href="?bereich=coach" data-destination="advice" data-value="coachDetail"></a></div><a class="action" href="?bereich=check" data-destination="check">Zur Regeneration <b aria-hidden="true">↗</b></a></div></section>
-<section class="cockpit" id="cockpit"><div class="copy"><div class="eyebrow">05 · Cockpit</div><h2>Alles im Cockpit.</h2><p>Deine Ziele, dein Plan, dein Fortschritt – übersichtlich an einem Ort.</p></div><div class="dashboard"><div class="demo">Deine Daten</div><div class="tiles"><a class="tile" href="?bereich=check" data-destination="check"><span>Tagesform</span><strong>–</strong><div class="track"><i style="width:0%"></i></div><small>Kein Check-in</small></a><a class="tile" href="?bereich=training" data-destination="training"><span>Training</span><strong class="check">–</strong><small>Einheiten diese Woche</small></a><a class="tile" href="?bereich=nutrition" data-destination="nutrition"><span>Ernährung</span><strong>–</strong><div class="track"><i style="width:0%"></i></div><small>Nicht erfasst</small></a><a class="tile" href="?bereich=progress" data-destination="progress"><span>Fortschritt</span><strong>–</strong><svg aria-hidden="true" class="chart" fill="none" viewbox="0 0 110 28"><path d="" stroke="#83caa0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path></svg><small>Kein Gewichtsverlauf</small></a></div></div><div class="chapter-info"><a class="action" href="?bereich=progress" data-destination="progress">Fortschritt ansehen <b aria-hidden="true">↗</b></a></div></section></main><footer class="foot"><a class="back" href="?bereich=settings" data-destination="settings">Einstellungen</a> <a class="back" href="#anfang">Zurück zum Anfang ↑</a><p>FITNESS LAB · EVOLUTION 3.9.1 DESIGN FIDELITY</p></footer></div>`;
+<section class="cockpit" id="cockpit"><div class="copy"><div class="eyebrow">05 · Cockpit</div><h2>Alles im Cockpit.</h2><p>Deine Ziele, dein Plan, dein Fortschritt – übersichtlich an einem Ort.</p></div><div class="dashboard"><div class="demo">Deine Daten</div><div class="tiles"></div></div><div class="chapter-info"><a class="action" href="?bereich=progress" data-destination="progress">Fortschritt ansehen <b aria-hidden="true">↗</b></a></div></section></main><footer class="foot"><a class="back" href="?bereich=settings" data-destination="settings">Einstellungen</a> <a class="back" href="#anfang">Zurück zum Anfang ↑</a><p>FITNESS LAB · EVOLUTION 3.9.1 DESIGN FIDELITY</p></footer></div>`;
 
  function create({navigate,select}){
   const host=document.createElement('fitlab-personal-dashboard');
   const root=host.attachShadow({mode:'open'});
   root.append(template.content.cloneNode(true));
   const fields=[...root.querySelectorAll('[data-value]')];
-  const tiles=[...root.querySelectorAll('.tile')];
+  const container=root.querySelector('.tiles');
   const bar=root.querySelector('.chapter-info .track i');
   function fill(model){
    root.getElementById('female').checked=model.choice==='female';
@@ -53,13 +53,22 @@ main > section > .dashboard {padding:16px 24px 18px;}
     if(node)node.style.width=Math.min(100,Math.max(0,(ratio??0)*100))+'%';
    }
    meter(bar,model.ratio);
-   model.tiles.forEach(({value,note,ratio,chart,check},i)=>{
-    const headline=tiles[i].querySelector('strong');
-    headline.textContent=value;
-    headline.classList.toggle('check',Boolean(check));
-    tiles[i].querySelector('small').textContent=note;
-    meter(tiles[i].querySelector('.track i'),ratio);
-    tiles[i].querySelector('.chart path')?.setAttribute('d',chart||'');
+   const active=new Set(model.tiles.map(tile=>tile.key));
+   for(const node of [...container.children])if(!active.has(node.dataset.metric))node.remove();
+   model.tiles.forEach(({key,label,destination,value,note,ratio},index)=>{
+    let tile=container.querySelector('[data-metric="'+key+'"]');
+    if(!tile){
+     tile=document.createElement('a');tile.className='tile';tile.dataset.metric=key;
+     tile.innerHTML='<span></span><strong></strong><div class="track"><i></i></div><small></small>';
+    }
+    tile.href='?bereich='+(destination==='diary'?'nutrition':destination);
+    tile.dataset.destination=destination;
+    tile.querySelector('span').textContent=label;
+    tile.querySelector('strong').textContent=value;
+    tile.querySelector('small').textContent=note;
+    tile.querySelector('.track').hidden=ratio===null;
+    meter(tile.querySelector('i'),ratio);
+    if(container.children[index]!==tile)container.insertBefore(tile,container.children[index]||null);
    });
   }
   root.addEventListener('change',event=>{
