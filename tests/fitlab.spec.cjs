@@ -846,7 +846,7 @@ test('Evolution 2.1 integrated day from check-in and breakfast to workout histor
     await page.getByRole('dialog',{name:'Teilabschluss speichern'}).getByRole('button',{name:'Teilabschluss speichern'}).tap();
     const outcome=page.getByRole('dialog',{name:'Teilweise absolviert'});
     await expect(outcome).toContainText('2/8 Sätze · 19,5 Min.');
-    await outcome.getByRole('button',{name:'Fertig',exact:true}).tap();
+    await outcome.getByRole('button',{name:'Zum Training',exact:true}).tap();
     await expect(page.locator('#xp21HistoryLink')).toBeFocused();
     await page.locator('#xp21HistoryLink').tap();
     await expect(page.locator('[data-training-history-title]')).toBeFocused();
@@ -2790,4 +2790,36 @@ test('Immersive exercise navigation shows the selected exercise and its actual s
  await check(0,1);
  await card.getByRole('button',{name:items[1].name+' →',exact:true}).click();
  await check(1,0);
+});
+
+test('Immersive workout finish reflects confirmed data and opens the persisted history entry',async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await ready(page,'m',false);
+ await page.goto('/?bereich=training');
+ await page.locator('#xpPremiumTraining [data-plan-start]').click();
+ const row=page.locator('.workFocus:visible .setline').first();
+ await row.getByRole('spinbutton').nth(1).fill('12.5');
+ await row.getByRole('spinbutton').first().fill('9');
+ await row.getByRole('button').click();
+ const draft=(await canonical(page)).trainingDraft;
+ const total=draft.items.reduce((sum,item)=>sum+item.sets.length,0);
+ await page.locator('.workHero').getByRole('button',{name:'Zum Abschluss'}).click();
+ await page.getByLabel('Tatsächliche Trainingsdauer (Minuten)').fill('23');
+ await page.getByRole('button',{name:'Training speichern',exact:true}).click();
+ const confirm=page.getByRole('dialog',{name:'Teilabschluss speichern'});
+ await expect(confirm).toBeVisible();
+ expect((await canonical(page)).trainingHistory||[]).toHaveLength(0);
+ await confirm.getByRole('button',{name:'Teilabschluss speichern'}).click();
+ const summary=page.getByRole('dialog',{name:'Teilweise absolviert'});
+ await expect(summary.getByRole('heading',{name:'Stark gemacht.'})).toBeVisible();
+ await expect(summary).toContainText('1/'+total+' Sätze');
+ await expect(summary).toContainText('23,0 Min.');
+ await summary.getByRole('button',{name:'Ergebnis ansehen'}).click();
+ await expect(page.locator('#xpTrainingHistory [data-training-index="0"]')).toBeFocused();
+ await page.reload();
+ const saved=await canonical(page);
+ expect(saved.trainingDraft).toBeFalsy();
+ expect(saved.trainingHistory).toHaveLength(1);
+ expect(saved.trainingHistory[0]).toMatchObject({minutes:23,type:draft.type,items:draft.items});
+ expect(saved.trainingHistory[0].items.flatMap(item=>item.sets).filter(set=>set.done)).toMatchObject([{weight:12.5,reps:9}]);
 });

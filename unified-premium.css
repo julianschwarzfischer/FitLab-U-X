@@ -179,3 +179,9 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
 #trainingout .workNav button{white-space:normal;overflow-wrap:anywhere;min-height:44px;background:#131c13d9;border:1px solid #bbc9ad55;border-radius:12px;color:#f4f5ef;font-size:13px;font-weight:700}
 #trainingout .workNav button[aria-current=true],#trainingout .workSteps button:last-child{background:#b4c6a5;color:#142015}
 #trainingout .workSteps button{overflow-wrap:anywhere;border-radius:12px}
+
+#xpWorkoutDialog:has(.workout-finish-title){padding:24px 20px 38px;border-radius:26px;background:#192218;color:#f4f5ef}
+#xpWorkoutDialog:has(.workout-finish-title) #xpWorkoutDialogTitle{font-size:13px;color:#cdd4c6}
+#xpWorkoutDialog .workout-finish-title{font-size:34px;line-height:1;letter-spacing:-.05em;margin:9px 0}
+#xpWorkoutDialog:has(.workout-finish-title) #xpWorkoutDialogText{color:#cdd4c6}
+#xpWorkoutDialog:has(.workout-finish-title) [data-dismiss]{background:#a6b69b;color:#142015;border:0;border-radius:14px;min-height:50px}

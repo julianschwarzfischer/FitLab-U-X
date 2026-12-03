@@ -1057,7 +1057,12 @@ async function xpPersistWorkout(draft,minutes){
   $('xpWorkoutDialog').close();
   xpShowTrainingHistory(index);
  });
- $('xpWorkoutDialog').querySelector('[data-dismiss]').textContent='Fertig';
+ const dialog=$('xpWorkoutDialog');
+ const heading=document.createElement('h2');
+ heading.className='workout-finish-title';
+ heading.textContent='Stark gemacht.';
+ $('xpWorkoutDialogTitle').after(heading);
+ dialog.querySelector('[data-dismiss]').textContent='Zum Training';
 }
 function updatePause(){let el=$('pauseDisplay');let sec=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));if(el){el.innerHTML=sec?`Pause: ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} <button class="secondary" onclick="skipPause()">Überspringen</button>`:'';el.hidden=!sec}}
 function startPause(j){let s=state.trainingDraft?.items[j]?.pause||90;try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch{}timerEnd=Date.now()+s*1000;clearInterval(timerHandle);updatePause();timerHandle=setInterval(()=>{updatePause();if(Date.now()>=timerEnd){clearInterval(timerHandle);xp22PauseSave();try{let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);g.gain.value=.08;o.frequency.value=660;o.start();o.stop(audioCtx.currentTime+.3)}catch{}}},250)}
