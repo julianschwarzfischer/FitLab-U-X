@@ -3099,7 +3099,8 @@ let studioScreen;
 function studioRead(date){
  if(!xpADate(date))throw new TypeError('Ungültiges Tagebuchdatum');
  const day=xp22Day(date),rows=state.log[date]||[],draft=xp22ReadPortion();
- return {date,today:dateKey(),day,rows,target:xp22Target(date),used:totals(date),fiber:fiberStats14(rows),
+ const uncheckedIds=rows.filter(row=>!validFood(row,true)||nutritionCheck141(row).level==='block').map(row=>row._fid);
+ return {date,today:dateKey(),day,rows,uncheckedIds,target:xp22Target(date),used:totals(date),fiber:fiberStats14(rows),
   fiberTarget:fiberGoal14(),water:state.water[date]||0,waterGoal:state.waterGoal||2500,meals,
   favorites:state.favorites,recipes:state.recipes,savedMeals:state.mealFavorites14||[],draft:draft?.date===date&&!draft.bookingId?draft:null};
 }
@@ -3126,6 +3127,11 @@ const studioCommands={
     items:value=>{items=value},status:value=>{message=value},choose:()=>{},external:value=>{term=value}
    }).then(()=>resolve({status:'ok',items,message,term}));
   });
+ },
+ 'draft.discard'({date}){
+  const draft=xp22ReadPortion();
+  if(draft?.date===date&&!draft.bookingId)xp22WritePortion(null);
+  return {status:'ok'};
  },
  'draft.store'({date,fields,source,food,favorite}){
   if(!xpADate(date)||!fields||typeof fields.foodname!=='string')return {status:'invalid'};
@@ -3211,7 +3217,7 @@ function studioSync(){
  if(!eligible){studioScreen?.remove();return;}
  if(!studioScreen){
   const commands=Object.fromEntries(Object.entries(studioCommands).map(([name,execute])=>[name,payload=>{
-   if(xpABlocked&&!['food.search','food.online','draft.store'].includes(name))return {status:'blocked',message:'Speicherung ist gesperrt. Bitte Datenstand prüfen.'};
+   if(xpABlocked&&!['food.search','food.online','draft.store','draft.discard'].includes(name))return {status:'blocked',message:'Speicherung ist gesperrt. Bitte Datenstand prüfen.'};
    return execute(payload);
   }]));
   const port=createDiaryPort({read:studioRead,commands,subscribe(listener){

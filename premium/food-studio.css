@@ -64,7 +64,7 @@ dialog::backdrop{background:#0b130e66}
 .meal-choice input:focus-visible+span{outline:2px solid white}
 .meal-options{border:0;padding:6px 0 0}.meal-options summary{font-size:12px;color:#c2cdb9;min-height:44px}
 
-.portion-sheet h2{font:500 clamp(26px,7vw,34px)/1.08 Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+.portion-sheet h2{font-family:inherit;font-weight:600;font-size:clamp(26px,7vw,34px);line-height:1.08;letter-spacing:-.025em;overflow-wrap:anywhere}
 .portion-stepper{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 8px}
 .portion-stepper button{border-radius:50%;width:44px;background:transparent;font-size:22px}
 .portion-stepper label{display:flex;align-items:baseline;gap:3px;font-size:18px}
@@ -82,3 +82,17 @@ dialog::backdrop{background:#0b130e66}
 .portion-options[open] summary::after{content:'−'}
 .portion-options fieldset{margin:0;padding:0;border:0}
 .portion-options label{display:block}
+
+.sheet .task{padding:14px;margin:12px 0;border-radius:16px;background:#d6e5ca09;border:1px solid #d6e5ca26}
+.task h3{margin:0 0 12px;font-size:17px}
+.task label{display:block;margin-top:12px}
+.task button{margin:3px 4px 3px 0;max-width:100%}
+.task [data-ingredients]>div,.task [data-draft] p{padding:8px 0;border-bottom:1px solid #ffffff24}
+.draft-actions button{margin:3px}
+
+.sheet [data-close]{width:auto;padding:0 12px;margin:0 0 6px;border:1px solid #71806970;border-radius:24px}
+.sheet [data-close]::before{content:'‹';margin-right:7px}
+.task summary{min-height:44px;align-items:center}
+.task summary::after{content:'＋'}
+.task[open] summary::after{content:'−'}
+.task[open] summary{margin-bottom:8px}

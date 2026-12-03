@@ -2941,3 +2941,69 @@ test('Food Studio mobile capture returns to the meal and refreshes the diary',as
  await dialog.getByRole('button',{name:'Bestätigen'}).click();
  await expect(studio.locator('[data-intake]')).toHaveText('–');
 });
+
+for(const width of [320,390]){
+ test('Food Studio audit corrections at '+width+'px',async({page},testInfo)=>{
+  await page.setViewportSize({width,height:width===320?568:844});
+  await ready(page,'m',false);
+  await page.evaluate(()=>xpPersonalNavigate('diary'));
+  const studio=page.locator('fitlab-food-studio'),dialog=studio.getByRole('dialog');
+  const back=()=>dialog.getByRole('button',{name:'Zurück',exact:true}).click();
+  const shot=async name=>{
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+   if(await dialog.count())expect(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+   await page.screenshot({path:testInfo.outputPath(name+'-'+width+'.jpg'),animations:'disabled'});
+  };
+  await expect(studio.locator('[data-bookings]')).toHaveText('Noch keine Aufnahme erfasst');
+  await page.evaluate(async()=>{
+   const base={n:'Haferflocken',k:370,p:13,c:59,f:7,g:50,meal:meals[0],_fid:'audit-oats'};
+   state.log[dateKey()]=[base];state.favorites=[base];await save();render();
+  });
+  const budget=studio.locator('.remaining b');
+  const validBudget=await budget.textContent();
+  expect(validBudget).toBe('1.915 kcal');
+  const raw=await page.evaluate(async()=>{
+   const row={n:'Altwert',k:450,p:60,c:50,f:10,g:100,meal:meals[0],_fid:'audit-old'};
+   state.log[dateKey()].push(row);await save();render();return row;
+  });
+  for(const field of [budget,studio.locator('[data-intake]'),studio.locator('[data-balance]')])await expect(field).toHaveText('–');
+  await expect(studio.locator('.mini-meter small')).toHaveText(['Ungeprüft','Ungeprüft','Ungeprüft']);
+  await expect(studio.locator('.entry').filter({hasText:'Altwert'})).toContainText('Ungeprüft');
+  expect(await page.evaluate(async()=>(await xpIDBRead()).log[dateKey()][1])).toMatchObject(raw);
+  await studio.locator('.limits').scrollIntoViewIfNeeded();
+  await shot('datenpruefung');
+  await studio.locator('.entry').filter({hasText:'Altwert'}).getByText('Bearbeiten').click();
+  await dialog.locator('summary').click();
+  await dialog.getByLabel('Protein',{exact:true}).fill('40');
+  await dialog.getByLabel('kcal',{exact:true}).fill('450');
+  await dialog.getByRole('button',{name:'Änderung speichern'}).click();
+  await expect(studio.locator('[data-intake]')).toHaveText('635');
+  await expect(budget).toHaveText('1.465 kcal');
+  await studio.getByRole('link',{name:/Lebensmittel suchen/}).click();
+  await dialog.getByRole('searchbox').fill('Haferflocken');
+  await dialog.getByRole('button',{name:'Haferflocken, trocken'}).click();
+  expect(await dialog.locator('h2').evaluate(el=>getComputedStyle(el).fontFamily)).toBe(await studio.locator('h1').evaluate(el=>getComputedStyle(el).fontFamily));
+  await dialog.getByLabel('Menge in Gramm').fill('137');
+  await back();
+  await shot('entwurf');
+  await dialog.getByRole('button',{name:'Entwurf verwerfen'}).click();
+  await expect(dialog.getByRole('searchbox')).toHaveValue('Haferflocken');
+  expect(await page.evaluate(()=>xp22ReadPortion())).toBeNull();
+  await back();
+  await studio.getByText('Weitere Tagebuchfunktionen').click();
+  await studio.getByRole('link',{name:'Tagebuch verwalten'}).click();
+  await shot('verwaltung');
+  await dialog.getByRole('button',{name:'Eigenes Rezept erstellen'}).click();
+  await shot('rezepteditor');
+  await back();
+  await dialog.getByRole('button',{name:'Favoriten & Rezepte'}).click();
+  await dialog.getByRole('button',{name:'Übernehmen',exact:true}).click();
+  await expect(dialog.getByRole('heading',{name:'Haferflocken',exact:true})).toBeVisible();
+  await back();
+  await expect(dialog.getByRole('heading',{name:'Favoriten & Rezepte'})).toBeVisible();
+  await back();
+  await expect(dialog.getByRole('heading',{name:'Tagebuch verwalten'})).toBeVisible();
+  await back();
+  await expect(dialog).toHaveCount(0);
+ });
+}

@@ -60,22 +60,29 @@ test('Food Studio original view proposes, writes, edits and removes a real diary
 
 test('Food Studio preserves a draft and performs an offline booking with the actual worker',async({page,context})=>{
  await page.goto('/?pilot=food-studio');
+ await page.evaluate(()=>navigator.serviceWorker.ready);
+ await page.reload();
  await page.waitForFunction(()=>xpIDBReady&&navigator.serviceWorker.controller);
+ await page.locator('fitlab-food-studio').getByRole('link',{name:'Vortag'}).click();
+ const bookingDate=await page.locator('fitlab-food-studio .day small').textContent();
  const studio=page.locator('fitlab-food-studio'),dialog=studio.getByRole('dialog');
  await studio.getByRole('link',{name:/Lebensmittel suchen/}).click();
  await studio.getByRole('searchbox',{name:'Lebensmittel'}).fill('Haferflocken');
  await studio.getByRole('button',{name:'Haferflocken, trocken'}).click();
  await dialog.getByLabel('Menge in Gramm').fill('225');
  await expect.poll(()=>page.evaluate(()=>xp22ReadPortion()?.fields.grams)).toBe('225');
+ await dialog.getByRole('button',{name:'Zurück',exact:true}).click();
+ await dialog.getByRole('button',{name:'Entwurf beibehalten'}).click();
  await page.reload();
  await expect(dialog.getByLabel('Menge in Gramm')).toHaveValue('225');
  await expect(dialog).toContainText('Ungespeicherte Portion wiederhergestellt.');
  await context.setOffline(true);
  await dialog.getByRole('button',{name:'Eintragen',exact:true}).click();
- await expect.poll(()=>page.evaluate(async()=>(await xpIDBRead()).log[dateKey()]?.length)).toBe(1);
- await expect.poll(()=>page.evaluate(async()=>(await xpIDBRead()).log[dateKey()][0].g)).toBe(225);
+ await expect.poll(()=>page.evaluate(async date=>(await xpIDBRead()).log[date]?.length,bookingDate)).toBe(1);
+ await expect.poll(()=>page.evaluate(async date=>(await xpIDBRead()).log[date][0].g,bookingDate)).toBe(225);
  await expect.poll(()=>page.evaluate(()=>xp22ReadPortion())).toBe(null);
  await page.reload();
+ await studio.getByRole('link',{name:'Vortag'}).click();
  await expect(studio.getByText('Haferflocken, trocken',{exact:true})).toBeVisible();
  await expect(studio.locator('[data-goal]')).toHaveText('–');
 });
@@ -210,9 +217,11 @@ test('Food Studio manages custom food, saved meals, recipes, prior day, targets 
  await expect.poll(async()=> (await read()).coach.days[day]?.complete).toBe(true);
  const manage=studio.getByRole('link',{name:'Tagebuch verwalten'});
  await manage.click();
+ await dialog.getByText('Trinkmenge buchen',{exact:true}).click();
  await dialog.getByLabel('Individuelle Wassermenge (ml)').fill('315');
  await dialog.getByRole('button',{name:'Wasser hinzufügen'}).click();
  await expect.poll(async()=> (await read()).water[day]).toBe(315);
+ await dialog.getByText('Tagesziele anpassen',{exact:true}).click();
  await dialog.getByLabel('Trinkziel (ml)').fill('2700');
  await dialog.getByRole('button',{name:'Trinkziel speichern'}).click();
  await expect.poll(async()=> (await read()).waterGoal).toBe(2700);

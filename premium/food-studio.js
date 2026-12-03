@@ -26,7 +26,8 @@ window.fitLabFoodStudio=(()=>{
    $('.day strong').textContent=date===model.today?'Heute':dateLabel.format(new Date(date+'T00:00:00Z'));
    $('.day small').textContent=date===model.today?dateLabel.format(new Date(date+'T00:00:00Z')):date;
    const burn=Number.isFinite(target?.tdee)&&target.tdee>0?target.tdee:null;
-   const intake=day.rows?used.k:null;
+   const unchecked=day.rows>0&&!day.valid;
+   const intake=day.valid?used.k:null;
    const scale=Math.max(intake||0,burn||0,1);
    for(const [selector,value] of [['intake',intake],['burn',burn]]){
     $('[data-'+selector+']').textContent=value===null?'–':fmt(value);
@@ -36,40 +37,54 @@ window.fitLabFoodStudio=(()=>{
    $('[data-balance]').textContent=balance===null?'–':(balance>0?'+':'')+fmt(balance)+' kcal';
    $('.balance-axis').hidden=balance===null;
    $('.balance-axis i').style.left=(50+50*(balance||0)/scale)+'%';
-   $('[data-interpretation]').textContent=balance===null?(intake===null?'Mahlzeit erfassen, um die Aufnahme zu sehen.':!day.valid?'Tagebucheinträge prüfen.':'Keine Verbrauchsprognose für diesen Tag verfügbar.'):
+   $('[data-interpretation]').textContent=balance===null?(unchecked?'Ungeprüfte Tagebucheinträge. Bitte die markierten Mahlzeiten prüfen.':intake===null?'Mahlzeit erfassen, um die Aufnahme zu sehen.':'Keine Verbrauchsprognose für diesen Tag verfügbar.'):
     balance<0?'Gebuchte Aufnahme unter dem prognostizierten Tagesverbrauch.':balance>0?'Gebuchte Aufnahme über dem prognostizierten Tagesverbrauch.':'Gebuchte Aufnahme entspricht der Tagesprognose.';
    $('[data-goal]').textContent=target?fmt(target.k)+' kcal':'–';
-   $('.remaining b').textContent=target?fmt(target.k-used.k)+' kcal':'–';
+   $('.remaining b').textContent=target&&day.valid?fmt(target.k-used.k)+' kcal':'–';
+   $('[data-bookings]').textContent=unchecked?'Ungeprüft':day.rows?day.label:'Noch keine Aufnahme erfasst';
    root.querySelectorAll('.mini-meter').forEach((element,index)=>{
     const [key,goal]=[['p','protein'],['c','carbs'],['f','fat']][index];
-    element.querySelector('strong').firstChild.textContent=day.rows?fmt(used[key]):'–';
-    element.querySelector('small').textContent=target?'von '+fmt(target[goal])+' g':'Kein belegtes Ziel';
-    dial(element,used[key],target?.[goal]);
+    element.querySelector('strong').firstChild.textContent=day.valid?fmt(used[key]):'–';
+    element.querySelector('small').textContent=unchecked?'Ungeprüft':target?'von '+fmt(target[goal])+' g':'Kein belegtes Ziel';
+    dial(element,day.valid?used[key]:0,target?.[goal]);
    });
    const hydration=$('.water h2');
    hydration.firstChild.textContent=(water/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l ';
    hydration.querySelector('small').textContent='von '+(waterGoal/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l';
    $('.water .track i').style.width=Math.min(100,water/waterGoal*100)+'%';
-   $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':''}`;
+   $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${unchecked?'Ballaststoffe ungeprüft':fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':''}`;
    if(!root.activeElement?.closest('[data-meals]')){
     $('[data-meals]').innerHTML=model.meals.map((meal,index)=>{
      const items=rows.filter(item=>item.meal===meal);
      return `<section class="meal"><div class="mealhead"><div><h3>${meal}</h3><small>${items.length?items.length+' Einträge':'Noch nichts erfasst'}</small></div><a href="#search" data-meal="${index}" aria-label="${meal} hinzufügen">+</a></div>
-     ${items.map(item=>`<div class="entry"><div><b>${escape(item.n)}</b><small>${fmt(item.g)} g · ${fmt(item.k*item.g/100)} kcal</small><small>${escape(item.source||'Eigene Angabe')}</small></div><button type="button" data-edit="${escape(item._fid)}">Bearbeiten</button><button type="button" data-delete="${escape(item._fid)}" aria-label="${escape(item.n)} löschen">Löschen</button></div>`).join('')}
+     ${items.map(item=>`<div class="entry"><div><b>${escape(item.n)}</b><small>${model.uncheckedIds.includes(item._fid)?'Ungeprüft · ':''}${fmt(item.g)} g · ${fmt(item.k*item.g/100)} kcal</small><small>${escape(item.source||'Eigene Angabe')}</small></div><button type="button" data-edit="${escape(item._fid)}">Bearbeiten</button><button type="button" data-delete="${escape(item._fid)}" aria-label="${escape(item.n)} löschen">Löschen</button></div>`).join('')}
      <details class="meal-options"><summary>Optionen für ${meal}</summary><button type="button" data-copy="${index}">Vom Vortag</button>${items.length?`<button type="button" data-meal-save="${index}">Mahlzeit als Favorit speichern</button>`:''}</details></section>`;
     }).join('');
    }
   }
-  function sheet(title,contents){
+  function sheet(title,contents,replace=false){
    const previous=$('dialog[open]')?.returnFocus||root.activeElement;
    const current=$('dialog[open]');
    const returnY=current?.returnY??window.scrollY;
-   if(current){current.replaced=true;current.close();current.remove();}
+   const parent=replace?current?.parentSheet:current;
+   const trigger=replace?current?.parentTrigger:root.activeElement;
+   if(current){current.savedScroll=current.scrollTop;current.remove();}
    const dialog=document.createElement('dialog');
    dialog.className='sheet';dialog.setAttribute('aria-labelledby','studio-sheet-title');dialog.returnFocus=previous;dialog.returnY=returnY;
-   dialog.innerHTML=`<div class="handle"></div><div class="eyebrow">FITNESS LAB</div><h2 id="studio-sheet-title">${title}</h2>${contents}<p role="status"></p><button type="button" data-close>Schließen</button>`;
-   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
-   dialog.addEventListener('close',()=>{dialog.remove();if(!dialog.replaced){stopCamera();update();previous?.focus({preventScroll:true});if(host.isConnected)window.scrollTo({top:returnY,behavior:'instant'});}});
+   dialog.innerHTML=`<div class="handle"></div><button type="button" data-close aria-label="Zurück">Zurück</button><div class="eyebrow">FITNESS LAB</div><h2 id="studio-sheet-title">${title}</h2>${contents}<p role="status"></p>`;
+   dialog.parentSheet=parent;
+   dialog.parentTrigger=trigger;
+   const back=dialog.querySelector('[data-close]');
+   dialog.goBack=()=>{dialog.restoreParent=true;dialog.close();};
+   back.onclick=dialog.goBack;
+   dialog.addEventListener('cancel',event=>{event.preventDefault();if(!back.disabled)back.click();});
+   dialog.addEventListener('close',()=>{dialog.remove();stopCamera();update();
+    if(dialog.restoreParent&&parent&&host.isConnected){
+     parent.removeAttribute('open');root.append(parent);parent.showModal();
+     trigger?.focus({preventScroll:true});parent.scrollTop=parent.savedScroll;
+    }else{
+     previous?.focus({preventScroll:true});if(host.isConnected)window.scrollTo({top:returnY,behavior:'instant'});
+    }});
    root.append(dialog);dialog.showModal();
    return dialog;
   }
@@ -123,6 +138,23 @@ window.fitLabFoodStudio=(()=>{
     form.elements.favorite.checked=resume.favorite===true;
     status('Ungespeicherte Portion wiederhergestellt.');
    }
+   let hasDraft=!!resume;
+   const back=dialog.querySelector('[data-close]');
+   const choicesPanel=document.createElement('div');
+   choicesPanel.className='draft-actions';
+   choicesPanel.hidden=true;
+   choicesPanel.innerHTML='<p>Ungespeicherte Portion</p>'+buttons('Entwurf beibehalten','keep')+buttons('Entwurf verwerfen','discard')+buttons('Weiter bearbeiten','continue');
+   form.after(choicesPanel);
+   back.onclick=()=>{
+    if(!hasDraft)return dialog.goBack();
+    choicesPanel.hidden=false;form.hidden=true;choicesPanel.querySelector('button').focus();
+   };
+   choicesPanel.onclick=async event=>{
+    const choice=event.target.dataset.action;
+    if(choice==='discard')await port.command('draft.discard',{date});
+    if(choice==='keep'||choice==='discard')dialog.goBack();
+    if(choice==='continue'){choicesPanel.hidden=true;form.hidden=false;back.focus();}
+   };
    const preview=(remember=false)=>{
     const {g}=form.elements;
     form.querySelectorAll('[data-grams]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.grams)===g.valueAsNumber)));
@@ -132,8 +164,8 @@ window.fitLabFoodStudio=(()=>{
      const available=g.validity.valid && field.value!=='' && field.validity.valid;
      output.textContent=available?fmt(field.valueAsNumber*g.valueAsNumber/100)+(key==='k'?' kcal':' g'):'–';
     }
-    if(remember&&!edit)void port.command('draft.store',{date,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
-     source:row.source||'Eigene Angabe',food:product,favorite:form.elements.favorite.checked});
+    if(remember&&!edit){hasDraft=!!form.elements.n.value;void port.command('draft.store',{date,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
+     source:row.source||'Eigene Angabe',food:product,favorite:form.elements.favorite.checked});}
 
    };
    form.oninput=()=>preview(true);preview();
@@ -276,19 +308,19 @@ window.fitLabFoodStudio=(()=>{
    else if(dest==='manage')manage();
    else if(dest!=='top')shell.navigate(dest==='dashboard'?'today':dest);
   });
-  function savedMeals(){
+  function savedMeals(replace=false){
    const groups=[['Lebensmittel','favorites',model.favorites],['Rezepte','recipes',model.recipes],['Mahlzeiten','mealFavorites14',model.savedMeals]];
-   const dialog=sheet('Favoriten & Rezepte',groups.map(([title,key,items])=>`<h3>${title}</h3>${items.map((item,index)=>`<div class="entry"><b>${escape(item.n||item.name)}</b><button type="button" data-key="${key}" data-index="${index}" data-use>Übernehmen</button><button type="button" data-key="${key}" data-index="${index}" data-remove>Löschen</button></div>`).join('')||'<p>Noch nichts gespeichert.</p>'}`).join(''));
+   const dialog=sheet('Favoriten & Rezepte',groups.map(([title,key,items])=>`<h3>${title}</h3>${items.map((item,index)=>`<div class="entry"><b>${escape(item.n||item.name)}</b><button type="button" data-key="${key}" data-index="${index}" data-use>Übernehmen</button><button type="button" data-key="${key}" data-index="${index}" data-remove>Löschen</button></div>`).join('')||'<p>Noch nichts gespeichert.</p>'}`).join(''),replace===true);
    dialog.querySelectorAll('[data-index]').forEach(button=>button.onclick=async()=>{
     const key=button.dataset.key,item=groups.find(group=>group[1]===key)[2][button.dataset.index];
-    if(button.hasAttribute('data-remove')){if((await action('saved.delete',{key,item})).status==='ok'){update();savedMeals();}return;}
+    if(button.hasAttribute('data-remove')){if((await action('saved.delete',{key,item})).status==='ok'){update();savedMeals(true);}return;}
     if(key==='mealFavorites14')void action('meal.book',{date,item});else entry(item);
    });
   }
   function recipeBuilder(){
-   const dialog=sheet('Eigenes Rezept erstellen',`<label>Zutat suchen<input type="search"></label><div data-ingredients></div>
-    <div data-draft></div><form><label>Rezeptname<input name="name" required maxlength="500"></label>
-    <label>Fertiges Gesamtgewicht (g)<input name="weight" type="number" inputmode="decimal" min="0.01" step="any" required></label><button>Rezept speichern</button></form>`);
+   const dialog=sheet('Eigenes Rezept erstellen',`<section class="task"><h3>Zutaten wählen</h3><label>Zutat suchen<input type="search"></label><div data-ingredients></div>
+    <div data-draft></div></section><details class="task"><summary>Rezept fertigstellen</summary><form><label>Rezeptname<input name="name" required maxlength="500"></label>
+    <label>Fertiges Gesamtgewicht (g)<input name="weight" type="number" inputmode="decimal" min="0.01" step="any" required></label><button class="primary">Rezept speichern</button></form></details>`);
    const draft=dialog.querySelector('[data-draft]');
    const show=()=>{draft.innerHTML=ingredientDraft.map((item,index)=>`<p>${escape(item.n)} · ${fmt(item.g)} g <button type="button" data-remove="${index}">Entfernen</button></p>`).join('');
     draft.querySelectorAll('[data-remove]').forEach(button=>button.onclick=()=>{ingredientDraft.splice(Number(button.dataset.remove),1);show();});};
@@ -302,7 +334,7 @@ window.fitLabFoodStudio=(()=>{
      const group=document.createElement('div'),label=document.createElement('label'),field=document.createElement('input'),button=document.createElement('button');
      label.textContent=item.n+' · Gramm';field.type='number';field.min='0.01';field.step='any';field.inputMode='decimal';field.value='100';label.append(field);
      button.type='button';button.textContent='Als Zutat hinzufügen';
-     button.onclick=()=>{if(field.valueAsNumber>0&&field.valueAsNumber<=10000){ingredientDraft.push({...item,g:field.valueAsNumber,meal:model.meals[0]});show();}};
+     button.onclick=()=>{if(field.valueAsNumber>0&&field.valueAsNumber<=10000){ingredientDraft.push({...item,g:field.valueAsNumber,meal:model.meals[0]});show();results.replaceChildren();query.value='';dialog.querySelector('details').open=true;}};
      group.append(label,button);return group;
     }));
    };
@@ -314,13 +346,13 @@ window.fitLabFoodStudio=(()=>{
    };
   }
   function manage(){
-   const dialog=sheet('Tagebuch verwalten',`<label>Individuelle Wassermenge (ml)<input name="water" type="number" min="1" max="5000" inputmode="numeric"></label>
-    ${buttons('Wasser hinzufügen','plus')}${buttons('Wasser abziehen','minus')}
+   const dialog=sheet('Tagebuch verwalten',`<details class="task"><summary>Trinkmenge buchen</summary><label>Individuelle Wassermenge (ml)<input name="water" type="number" min="1" max="5000" inputmode="numeric"></label>
+    ${buttons('Wasser hinzufügen','plus')}${buttons('Wasser abziehen','minus')}</details><details class="task"><summary>Tagesziele anpassen</summary>
     <label>Trinkziel (ml)<input name="goal" type="number" min="250" max="10000" inputmode="numeric" value="${model.waterGoal}"></label>
     ${buttons('Trinkziel speichern','goal')}
     <label>Ballaststoffziel (g)<input name="fiber" type="number" min="5" max="100" inputmode="numeric" value="${model.fiberTarget}"></label>
-    ${buttons('Ballaststoffziel speichern','fiber')}${buttons('Gesamten Vortag übernehmen','copy')}
-    ${buttons('Favoriten & Rezepte','saved')}${buttons('Eigenes Rezept erstellen','recipe')}`);
+    ${buttons('Ballaststoffziel speichern','fiber')}</details><section class="task"><h3>Einträge übernehmen</h3>${buttons('Gesamten Vortag übernehmen','copy')}
+    ${buttons('Favoriten & Rezepte','saved')}${buttons('Eigenes Rezept erstellen','recipe')}</section>`);
    const get=name=>dialog.querySelector('[name='+name+']').valueAsNumber;
    dialog.querySelector('[data-action=plus]').onclick=()=>action('water.change',{date,delta:get('water')});
    dialog.querySelector('[data-action=minus]').onclick=()=>action('water.change',{date,delta:-get('water')});
