@@ -1,0 +1,204 @@
+/* Shared premium surfaces. The regular app document remains the scroll container. */
+html,body{max-inline-size:100%}
+header h1,header h1 #appVersion{min-inline-size:0;overflow-wrap:anywhere}
+header h1 #appVersion{max-inline-size:100%;word-break:normal;white-space:normal}
+.nav [data-tab]{min-inline-size:0;overflow-wrap:anywhere}
+#xpHome .heroStory h2,#xpHome .xpFirstHero h2{min-inline-size:0;overflow-wrap:anywhere}
+#fitlab-scene{position:fixed;inset:0;isolation:isolate;z-index:-1;background:#172018 center 31%/cover no-repeat;pointer-events:none}
+#fitlab-scene::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#1119122b 0%,#141c14a6 44%,#111911f5 94%)}
+body[data-premium-area]{isolation:isolate;background:transparent}
+body[data-premium-area="diary"] #fitlab-scene{background-image:url('media/premium/food-studio.webp')}
+body[data-premium-area="training"][data-premium-avatar="m"] #fitlab-scene,
+body[data-premium-area="workout"][data-premium-exercise="gs"][data-premium-avatar="m"] #fitlab-scene{background-image:url('media/premium/training-male.webp')}
+body[data-premium-area="training"][data-premium-avatar="f"] #fitlab-scene,
+body[data-premium-area="workout"][data-premium-exercise="gs"][data-premium-avatar="f"] #fitlab-scene{background-image:url('media/premium/training-female.webp')}
+body[data-premium-area="workout"]:not([data-premium-exercise="gs"]) #fitlab-scene{background-image:radial-gradient(ellipse at 70% 12%,#59412d,#263125 45%,#141a14 80%)}
+body[data-premium-area="recovery"] #fitlab-scene{background-image:url('media/premium/recovery.webp')}
+body[data-premium-area] > header{background:#182219;color:#f6f3e7}
+body[data-premium-area] > header #appVersion{color:#d2dece}
+body[data-premium-area] :is(#nutrition,#training,#xpCheck,#xpDeep){color:#f5f4ee}
+body[data-premium-area] :is(#nutrition,#training,#xpCheck,#xpDeep) :is(section,details,.workHero,.xpEvoDaily,.xp15Coach,.xpCard){color:var(--text)}
+body[data-premium-area] :is(#nutrition,#training)>.xp12Hero,
+body[data-premium-area="recovery"] #xpDeep .xp12DetailHero .xpHero{background:linear-gradient(180deg,#1621181a,#192319e8)!important;box-shadow:none}
+#xpPremiumDiary{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:20px!important;background:#1c291ff2;color:#f5f4ed!important;border:1px solid #667763}
+#xpPremiumDiary h3,#xpPremiumDiary .budget-copy{grid-column:1/-1;margin:0;color:inherit}
+#xpPremiumDiary .macro-ring{display:grid;gap:6px;justify-items:center;text-align:center;color:#f5f4ed}
+#xpPremiumDiary .ring-meter{--value:0%;display:grid;place-items:center;inline-size: min(100%,88px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#203025 77%,transparent 79%),conic-gradient(#b7d39c var(--value),#4b604b 0)}
+#xpPremiumDiary .ring-meter[data-unset]{background:#29382a;border:3px solid #516552}
+#xpPremiumDiary .ring-meter span{max-width:95%;font-size:13px}
+body[data-premium-area] :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px;min-height:44px}
+#trainingout.xpEvoWorkout .workHero{margin-top:clamp(92px,22vh,240px);background:#1a2520ed;color:#f5f4ed}
+#trainingout.xpEvoWorkout .workHero :is(.dashcaps,.workPlanRow,.muted){color:#e1ead8}
+#trainingout .workFocus .setline input{min-height:48px;font-size:16px}
+@media(min-width:600px){#xpPremiumDiary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){#fitlab-scene{transition:none!important}}
+#trainingout .workHero{touch-action:pan-y}
+@property --value{syntax:'<percentage>';inherits:false;initial-value:0%}
+@media(prefers-reduced-motion:no-preference){
+ #xpPremiumDiary .ring-meter:not([data-unset]){animation:fitlab-ring .35s ease-out both}
+ @keyframes fitlab-ring{from{--value:0%}}
+}
+#xpPremiumTraining{background:#1a2520ed;color:#f5f4ed!important;border:1px solid #60735f}
+#xpPremiumTraining h3{margin:0 0 6px}
+#xpPremiumTraining progress{width:100%;height:12px;accent-color:#b7d39c}
+#training:has(.xpEvoWorkout) #xpPremiumTraining{display:none}
+body[data-premium-area="diary"] #date{background:#202b22;color:#f7f4e9;border-color:#677961;color-scheme:dark}
+/* Palette and controls from the approved olive studio surfaces. */
+body[data-premium-area] {
+ --text:#f5f4ed;--muted:#c9d3c2;--surface:#202a20;--surface-soft:#263326;--tint:#273628;
+ --line:#64745f;--primary:#dce7d7;--primary-text:#dce7d7;--primary-dark:#b7d39c;--green:#b7d39c;
+ color-scheme:dark;
+}
+body[data-premium-area]>main{padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))}
+body[data-premium-area]>header{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+body[data-premium-area]>header #brandTag{color:#d2dece}
+body[data-premium-area]>.nav{background:#182219f5;border-color:#596754;color:#f5f4ed}
+body[data-premium-area]>.nav button{background:transparent;color:#e4ebe0;min-height:44px}
+body[data-premium-area]>.nav button.active{background:#344734;color:#fff}
+body[data-premium-area] :is(#nutrition,#training,#xpDeep,#xpCheck) :is(section,details,.xpCard,.workHero,.trainingmeta,.xp24StartNow,.xp15Coach,.entry,.nutdate input,.workSteps,.xpChoice,.xpChoices,.xp12DetailHero){
+ background-color:var(--surface);color:var(--text);border-color:var(--line)
+}
+body[data-premium-area] :is(#nutrition,#training,#xpDeep,#xpCheck) :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--surface-soft);color:var(--text);border-color:var(--line)}
+body[data-premium-area] :is(#nutrition,#training,#xpDeep,#xpCheck) button:not(.danger):not([aria-pressed="true"]){background:#dce7d7;color:#172218}
+body[data-premium-area] :is(#nutrition,#training,#xpDeep,#xpCheck) button:is(.secondary,.meal-save141):not([aria-pressed="true"]){background:#293829;color:#f5f4ed;border-color:#64745f}
+body[data-premium-area] :is(#nutrition,#training,#xpDeep,#xpCheck) button[aria-pressed="true"]{background:#dce7d7;color:#172218}
+body[data-premium-area] :is(#nutrition,#training,#xpDeep,#xpCheck) :is(.muted,small,label){color:#d0d8ca}
+body[data-premium-area] :is(input,textarea,select):focus-visible,body[data-premium-area] button:focus-visible{outline:2px solid #c5dfb4;outline-offset:2px}
+body[data-premium-area] main :is(input,textarea,select){scroll-margin-block:12px 85px}
+@media(max-width:600px){
+ body[data-premium-area]:has(main :is(input:not([type=checkbox],[type=radio],[type=file],[type=date],[type=range]),textarea):focus)>.nav{visibility:hidden;pointer-events:none}
+}
+body[data-premium-area] :is(#nutrition,#training)>.xp12Hero{padding:42px 18px 8px!important;min-height:0;background:none!important}
+body[data-premium-area] :is(#nutrition,#training)>.xp12Hero h2,#xpPremiumRecovery>h2,#xpPremiumWorkout>h2{font-size:clamp(32px,9vw,48px);line-height:1.02;letter-spacing:-.045em;margin:5px 0}
+#xpPremiumDiary{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 5px;background:transparent!important;border:0;box-shadow:none;padding:4px 0 16px!important}
+#xpPremiumDiary h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#xpPremiumDiary .macro-ring:first-of-type{grid-column:1/-1}
+#xpPremiumDiary .macro-ring:first-of-type .ring-meter{width:min(66vw,200px)}
+#xpPremiumDiary .macro-ring:first-of-type .ring-meter span{font-size:clamp(23px,7vw,33px);font-weight:800}
+#xpPremiumDiary .macro-ring small{min-height:2.8em;font-size:11px;line-height:1.35}
+#xpPremiumDiary .ring-meter{width:min(100%,70px)}
+#xpPremiumDiary .budget-copy{text-align:center;justify-self:center;padding:5px 12px;background:#283628;border-radius:24px;color:#e4eddb}
+#xpCQuick .xpCQuickShortcuts button{min-height:44px}
+#xpPremiumTraining{padding:0 4px 12px!important;background:transparent!important;border:0;box-shadow:none}
+.training-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;min-height:138px}
+.training-avatar .xpAvatarStage{width:54px;padding:0;margin:0 0 0 8px;background:transparent!important;border:0}
+.training-avatar svg.xpBody{display:block;max-height:138px}
+.training-week{text-align:center;display:grid;justify-items:center;gap:4px}
+.training-week h3{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.training-week .ring-meter,.recovery-rings .ring-meter{--value:0%;display:grid;place-items:center;width:min(100%,91px);aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,#203025 80%,transparent 82%),conic-gradient(#b7d39c var(--value),#4b604b 0);font-size:18px;font-weight:750}
+.training-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:15px 0 0;padding:8px 0;border-block:1px solid #64745f}
+.training-totals div{display:flex;min-width:0;flex-direction:column-reverse;text-align:center}
+.training-totals dt{font-size:11px;color:#d0d8ca}
+.training-totals dd{font-weight:750;margin:0}
+body[data-premium-area=workout] #trainingout{background:transparent!important;border:0;box-shadow:none;padding-inline:0}
+#xpPremiumWorkout{background:transparent!important;border:0;box-shadow:none;margin:0;padding:36px 4px 8px!important;touch-action:pan-y}
+#trainingout.xpEvoWorkout .workHero{margin-top:4px}
+#trainingout.xpEvoWorkout .stickyPause{position:static}
+#trainingout .workFocus .setline{padding:5px 1px;gap:4px}
+#trainingout .workFocus .setline input{min-height:48px;min-width:0}
+#xpPremiumRecovery{padding:32px 0 0!important;margin:0;background:transparent!important;border:0;box-shadow:none}
+#xpPremiumRecovery>p{color:#e2ebdd}
+body[data-premium-area=recovery] #xpDeep .xp12DetailHero .xpHero{display:none}
+.recovery-rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}
+.recovery-rings>div{display:grid;justify-items:center;align-content:start;gap:5px;min-width:0;font-size:12px}
+.recovery-rings .ring-meter{width:min(100%,70px)}
+.recovery-rings .ring-meter[data-unset]{--value:0%}
+#xpPremiumRecovery .recovery-guidance button{min-height:44px;width:100%;margin-top:8px}
+.premium-kicker{font-size:11px;font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+#fitlab-confirmation,#xpWorkoutDialog{
+ width:min(calc(100% - 32px),440px);max-height:calc(100dvh - 32px);overflow:auto;
+ padding:20px;border:1px solid #64745f;border-radius:20px;background:#222c20;color:#f5f4ed;color-scheme:dark
+}
+#fitlab-confirmation::backdrop,#xpWorkoutDialog::backdrop{background:#090d0bd9}
+#fitlab-confirmation h2{line-height:1.12;margin-top:0}
+#fitlab-confirmation p{line-height:1.45}
+#fitlab-confirmation input{color:inherit;background:#293829;border-color:#64745f;min-height:44px;font-size:16px}
+.fitlab-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#fitlab-confirmation button,#xpWorkoutDialog button{min-height:44px;background:#dce7d7;color:#172218}
+#fitlab-confirmation button.secondary,#xpWorkoutDialog button.secondary{background:#293829;color:#f5f4ed;border-color:#64745f}
+#fitlab-confirmation button.danger,#xpWorkoutDialog button.danger{background:#772f28;color:#fff}
+body[data-premium-area=diary] #nutrition label:has(+.nutdate){color:#dce7d7}
+body[data-premium-area=diary] .nutdate{margin:4px 0 14px}
+#xpPremiumWorkout>p{margin:6px 0;color:#e2ebdd}
+body[data-premium-area=workout] #training>.xp12Hero{display:none!important}
+body[data-premium-area=training] #fitlab-scene{background-position:center top;background-size:auto max(510px,85vh)}
+body[data-premium-area=training] #fitlab-scene::after{background:linear-gradient(180deg,#1119124d,#141c1473 37%,#111911fa 77%)}
+
+body[data-premium-area=diary] #xpCQuick button.xpEvoFoodPrimary{background:#dce7d7!important;color:#172218!important}
+
+#xpPremiumTraining{max-width:480px;margin-inline:auto;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+#xpPremiumTraining .plan-hero{position:relative;isolation:isolate;overflow:hidden;min-height:540px;display:flex;flex-direction:column;background:#171d15;color:#f5f4ed}
+#xpPremiumTraining .plan-photo{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#10160ff7,#10160f9c 21%,transparent 42%,#10160f13 60%,#10160fe0 89%,#10160f),linear-gradient(90deg,transparent 35%,#10160f4d 70%,#10160f88),var(--plan-photo,none) 34% 54% / auto 78% no-repeat}
+body[data-premium-avatar=m] .plan-photo{--plan-photo:url('premium/assets/f48d99395fcef653.webp')}
+body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1f2d52eef3.webp')}
+#xpPremiumTraining .plan-brand{padding:24px 20px 10px;font-size:12px;letter-spacing:1.6px;font-weight:800}
+#xpPremiumTraining .plan-intro,#xpPremiumTraining .plan-selector{padding:10px 20px}
+#xpPremiumTraining .plan-intro small,#xpPremiumTraining .plan-selector small{font-size:10px;letter-spacing:2px;color:#b1c2a3;font-weight:750}
+#xpPremiumTraining .plan-intro h2{font-size:42px;line-height:1;letter-spacing:-2px;margin:9px 0}
+#xpPremiumTraining .training-week{align-self:flex-end;margin:auto 20px}
+#xpPremiumTraining .ring-meter{width:132px;font-size:30px}
+#xpPremiumTraining .training-totals{margin:0 20px 20px;border-bottom:0}
+#xpPremiumTraining .training-totals dd{font-size:22px}
+#xpPremiumTraining .plan-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0}
+#xpPremiumTraining .plan-days button{min-width:0;min-height:48px;padding:4px;background:#20291e;color:#b1bea9;border-radius:12px}
+#xpPremiumTraining .plan-days button[aria-pressed=true]{background:#a6b69b;color:#152015}
+#xpPremiumTraining .plan-start{width:100%;min-height:50px;border:0;border-radius:14px;background:#a6b69b;color:#142015;font-weight:750}
+
+/* Immersive Workout: the original set inputs and confirmation button remain live. */
+#trainingout .workFocus .set-panel-head,
+#trainingout .workFocus .setline{
+ --set-grid:30px minmax(0,1fr) minmax(0,1fr) 44px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ color:#f5f4ed;background:#162017df;border:1px solid #c1ceb344;
+}
+#trainingout .workFocus .time-only{--set-grid:30px minmax(0,1fr) 44px}
+#trainingout .workFocus .set-panel-head{padding:17px 12px 0;border-radius:21px 21px 0 0;border-bottom:0}
+.set-panel-head>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.set-panel-head strong{font-size:21px;letter-spacing:-.4px}
+.set-panel-head small,.set-panel-head .set-columns{font-size:11px;color:#bfd0b5}
+.set-panel-head .set-columns,#trainingout .workFocus .setline{display:grid;grid-template-columns:var(--set-grid);align-items:center;gap:8px}
+.set-panel-head .set-columns{padding-top:12px}
+#trainingout .workFocus .setline{margin:0;padding:9px 12px;border-top:0;border-bottom-color:#b1c5a62c;border-radius:0}
+#trainingout .workFocus .setline.set-panel-end{border-radius:0 0 21px 21px}
+#trainingout .workFocus .setline label{font-size:0;line-height:1;margin:0}
+#trainingout .workFocus .setline label:nth-of-type(2){grid-column:2;grid-row:1}
+#trainingout .workFocus .setline:not(.time-only) label:first-of-type{grid-column:3;grid-row:1}
+#trainingout .workFocus .setline input{width:100%;min-width:0;background:#0e170ed9;color:white;border:1px solid #9db09670;border-radius:10px;min-height:46px;font-size:18px;text-align:center}
+#trainingout .workFocus .setline button{grid-column:-2;grid-row:1;min-height:44px;margin:0;padding:0;border:1px solid #9db09670;border-radius:12px;background:#1a281b;font-size:0}
+#trainingout .workFocus .setline button::before{content:'';display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid #bbcaaf;border-radius:6px;vertical-align:middle}
+#trainingout .workFocus .setline button[aria-pressed=true]::before{content:'✓';background:#b4c6a5;color:#162017;font-size:18px}
+
+#trainingout #pauseDisplay:not(:empty){background:#19261c;color:#f4f5ef;border:1px solid #aebda76a;border-radius:16px;padding:0 12px}
+#pauseDisplay .workTimer{flex-wrap:wrap;gap:8px;padding:12px 0}
+#pauseDisplay .workTimer small{color:#bfd0b5;text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700}
+#pauseDisplay .workTimer .clock{display:block;color:inherit;font-size:28px;line-height:1.15}
+#pauseDisplay .timerActions{gap:8px}
+#pauseDisplay .timerActions button{width:auto;min-height:44px;background:#253327;color:#f4f5ef;border:1px solid #aebda76a;border-radius:12px;padding:10px;font-weight:700}
+
+#trainingout .workHero .workNav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:7px}
+#trainingout .workNav button{white-space:normal;overflow-wrap:anywhere;min-height:44px;background:#131c13d9;border:1px solid #bbc9ad55;border-radius:12px;color:#f4f5ef;font-size:13px;font-weight:700}
+#trainingout .workNav button[aria-current=true],#trainingout .workSteps button:last-child{background:#b4c6a5;color:#142015}
+#trainingout .workSteps button{overflow-wrap:anywhere;border-radius:12px}
+
+#xpWorkoutDialog:has(.workout-finish-title){padding:24px 20px 38px;border-radius:26px;background:#192218;color:#f4f5ef}
+#xpWorkoutDialog:has(.workout-finish-title) #xpWorkoutDialogTitle{font-size:13px;color:#cdd4c6}
+#xpWorkoutDialog .workout-finish-title{font-size:34px;line-height:1;letter-spacing:-.05em;margin:9px 0}
+#xpWorkoutDialog:has(.workout-finish-title) #xpWorkoutDialogText{color:#cdd4c6}
+#xpWorkoutDialog:has(.workout-finish-title) [data-dismiss]{background:#a6b69b;color:#142015;border:0;border-radius:14px;min-height:50px}
+
+#training:has(#xpPremiumTraining[data-premium-entry]) > .xp12Hero,
+#training:has(#xpPremiumTraining[data-premium-entry] [data-plan-start]) #trainingout > [data-plan-start],
+#xpPremiumTraining[data-premium-entry] + #xpTrainingChoice[data-same-start] [data-today-start],
+#xpPremiumTraining[data-premium-entry] + #xpTrainingChoice[data-same-start] p:has(+ [data-today-start]),
+#xpPremiumTraining[data-premium-entry] + #xpTrainingChoice[data-same-start] h3:has(+ p + [data-today-start]){display:none}
+#xpPremiumTraining .plan-start{margin-bottom:14px}
+@media(max-width:600px){
+ #xpPremiumTraining .plan-hero{min-height:clamp(280px,48svh,480px)}
+ body[data-premium-area=workout] #trainingout .workSteps{
+  position:fixed;z-index:14;bottom:var(--app-nav-height,calc(70px + env(safe-area-inset-bottom)));
+  left:0;right:0;max-width:480px;margin:0 auto;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));
+  background:#20291e;border-top:1px solid #46543f
+ }
+ html:has(body[data-premium-area=workout]){scroll-padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
+ body[data-premium-area=workout] > main{padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
+}
