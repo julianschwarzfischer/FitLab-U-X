@@ -582,7 +582,7 @@ for(const sets of [2,8]){
     for(let i=0;i<sets;i++){
       const active=page.locator('#trainingout .workFocus:visible');
       if(await active.locator(':scope > .setline.next63').count()===0)
-        await active.getByRole('button',{name:'Weiter →',exact:true}).click();
+        await active.locator('.workSteps').getByRole('button',{name:/ →$/}).click();
       await recordK1Set(page);
       await expect(header).toContainText(`${i+1}/8 Sätze`);
     }
@@ -2760,4 +2760,34 @@ test('Immersive rest timer extends, restores remaining time and skips the pause'
  await page.reload();
  await expect(row.getByRole('button')).toHaveAttribute('aria-pressed','true');
  await expect(panel).toBeHidden();
+});
+
+test('Immersive exercise navigation shows the selected exercise and its actual set progress',async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await ready(page,'m',false);
+ await page.goto('/?bereich=training');
+ await page.locator('#xpPremiumTraining [data-plan-start]').click();
+ const items=await page.evaluate(()=>state.trainingDraft.items.map(item=>({name:exBy(item.id)[1],sets:item.sets.length})));
+ const hero=page.locator('#xpPremiumWorkout');
+ const choices=page.getByRole('group',{name:'Übung auswählen'}).getByRole('button');
+ const card=page.locator('.workFocus:visible');
+ const check=async(index,done)=>{
+  await expect(hero.getByRole('heading')).toHaveText(items[index].name);
+  await expect(hero.locator('.premium-kicker')).toHaveText('Aktives Workout · '+String(index+1).padStart(2,'0')+' / '+String(items.length).padStart(2,'0'));
+  await expect(hero.locator('p')).toContainText(done+' / '+items[index].sets+' Sätze');
+  await expect(card.locator('.set-panel-head small')).toHaveText(done+' / '+items[index].sets+' Sätze');
+  await expect(choices.nth(index)).toHaveAttribute('aria-current','true');
+ };
+ await check(0,0);
+ const row=card.locator('.setline').first();
+ await row.getByRole('spinbutton').first().fill('9');
+ await row.getByRole('button').click();
+ await check(0,1);
+ await expect(choices.nth(1)).toHaveText(items[1].name);
+ await choices.nth(1).click();
+ await check(1,0);
+ await card.getByRole('button',{name:'‹ '+items[0].name,exact:true}).click();
+ await check(0,1);
+ await card.getByRole('button',{name:items[1].name+' →',exact:true}).click();
+ await check(1,0);
 });

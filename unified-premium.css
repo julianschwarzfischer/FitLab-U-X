@@ -174,3 +174,8 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
 #pauseDisplay .workTimer .clock{display:block;color:inherit;font-size:28px;line-height:1.15}
 #pauseDisplay .timerActions{gap:8px}
 #pauseDisplay .timerActions button{width:auto;min-height:44px;background:#253327;color:#f4f5ef;border:1px solid #aebda76a;border-radius:12px;padding:10px;font-weight:700}
+
+#trainingout .workHero .workNav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:7px}
+#trainingout .workNav button{white-space:normal;overflow-wrap:anywhere;min-height:44px;background:#131c13d9;border:1px solid #bbc9ad55;border-radius:12px;color:#f4f5ef;font-size:13px;font-weight:700}
+#trainingout .workNav button[aria-current=true],#trainingout .workSteps button:last-child{background:#b4c6a5;color:#142015}
+#trainingout .workSteps button{overflow-wrap:anywhere;border-radius:12px}

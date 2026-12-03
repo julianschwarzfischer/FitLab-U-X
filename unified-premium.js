@@ -53,12 +53,12 @@
    if(area==='workout'){
     const anchor=document.querySelector('#trainingout .workHero');
     if(!anchor)return;
-    const {index,count,name,pause,caps}=api.workout();
+    const {index,count,name,pause,caps,completed}=api.workout();
     const atlas=document.getElementById('xp3Atlas');
     if(atlas&&atlas.previousElementSibling!==anchor.parentElement)anchor.parentElement.after(atlas);
     if(!name)return;
     const intro=appendBefore(anchor,'xpPremiumWorkout');
-    setMarkup(intro,`<small class="premium-kicker">Aktives Workout · ${index+1} / ${count}</small><h2>${safe(name)}</h2><p>${caps} Sätze${pause?' · '+pause+' Sek. Satzpause':''}</p>`);
+    setMarkup(intro,`<small class="premium-kicker">Aktives Workout · ${String(index+1).padStart(2,'0')} / ${String(count).padStart(2,'0')}</small><h2>${safe(name)}</h2><p>${completed} / ${caps} Sätze${pause?' · '+pause+' Sek. Satzpause':''}</p>`);
    }
    if(area==='recovery'){
     const {check,guidance,view}=api.recovery();
