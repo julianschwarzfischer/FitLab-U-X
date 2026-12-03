@@ -56,19 +56,20 @@ window.fitLabFoodStudio=(()=>{
      const items=rows.filter(item=>item.meal===meal);
      return `<section class="meal"><div class="mealhead"><div><h3>${meal}</h3><small>${items.length?items.length+' Einträge':'Noch nichts erfasst'}</small></div><a href="#search" data-meal="${index}" aria-label="${meal} hinzufügen">+</a></div>
      ${items.map(item=>`<div class="entry"><div><b>${escape(item.n)}</b><small>${fmt(item.g)} g · ${fmt(item.k*item.g/100)} kcal</small><small>${escape(item.source||'Eigene Angabe')}</small></div><button type="button" data-edit="${escape(item._fid)}">Bearbeiten</button><button type="button" data-delete="${escape(item._fid)}" aria-label="${escape(item.n)} löschen">Löschen</button></div>`).join('')}
-     <button type="button" data-copy="${index}">Vom Vortag</button>${items.length?`<button type="button" data-meal-save="${index}">Mahlzeit als Favorit speichern</button>`:''}</section>`;
+     <details class="meal-options"><summary>Optionen für ${meal}</summary><button type="button" data-copy="${index}">Vom Vortag</button>${items.length?`<button type="button" data-meal-save="${index}">Mahlzeit als Favorit speichern</button>`:''}</details></section>`;
     }).join('');
    }
   }
   function sheet(title,contents){
    const previous=$('dialog[open]')?.returnFocus||root.activeElement;
    const current=$('dialog[open]');
+   const returnY=current?.returnY??window.scrollY;
    if(current){current.replaced=true;current.close();current.remove();}
    const dialog=document.createElement('dialog');
-   dialog.className='sheet';dialog.setAttribute('aria-labelledby','studio-sheet-title');dialog.returnFocus=previous;
+   dialog.className='sheet';dialog.setAttribute('aria-labelledby','studio-sheet-title');dialog.returnFocus=previous;dialog.returnY=returnY;
    dialog.innerHTML=`<div class="handle"></div><div class="eyebrow">FITNESS LAB</div><h2 id="studio-sheet-title">${title}</h2>${contents}<p role="status"></p><button type="button" data-close>Schließen</button>`;
    dialog.querySelector('[data-close]').onclick=()=>dialog.close();
-   dialog.addEventListener('close',()=>{dialog.remove();if(!dialog.replaced){stopCamera();previous?.focus({preventScroll:true});update();}});
+   dialog.addEventListener('close',()=>{dialog.remove();if(!dialog.replaced){stopCamera();update();previous?.focus({preventScroll:true});if(host.isConnected)window.scrollTo({top:returnY,behavior:'instant'});}});
    root.append(dialog);dialog.showModal();
    return dialog;
   }
@@ -87,8 +88,8 @@ window.fitLabFoodStudio=(()=>{
    const choices=row.yieldGrams?[['¼ Rezept',row.yieldGrams/4],['½ Rezept',row.yieldGrams/2],['Ganzes Rezept',row.yieldGrams]]:[...([25,50,100,150].map(g=>[g+' g',g])),...(row.servingGrams?[['Portion',row.servingGrams]]:[]),...(row.packGrams?[['Packung',row.packGrams]]:[])];
    const dialog=sheet(edit?'Eintrag bearbeiten':'Lebensmittel erfassen',`<form><label>Name<input name="n" required maxlength="500" value="${escape(row.n)}"></label>
     <label>Menge in Gramm<input name="g" type="number" inputmode="decimal" min="0.01" max="10000" step="any" required value="${row.g??row.yieldGrams??100}"></label>
-    <div class="chips">${choices.map(([label,value])=>`<button type="button" data-grams="${value}">${label}</button>`).join('')}</div>
-    <label>Mahlzeit<select name="meal">${model.meals.map(name=>`<option ${name===(row.meal||meal)?'selected':''}>${name}</option>`).join('')}</select></label>
+    <div class="amount-steps"><button type="button" data-step="-10">−10 g</button><button type="button" data-step="10">+10 g</button></div><div class="chips">${choices.map(([label,value])=>`<button type="button" data-grams="${value}">${label}</button>`).join('')}</div>
+    <fieldset class="meal-choice"><legend>Mahlzeit</legend>${model.meals.map(name=>`<label><input type="radio" name="meal" value="${escape(name)}" ${name===(meal||row.meal||model.meals[0])?'checked':''}><span>${escape(name)}</span></label>`).join('')}</fieldset>
     <details ${manual?'open':''}><summary>Nährwerte je 100 g <span>＋</span></summary>
     ${fields.map(([key,label])=>`<label>${label}<input name="${key}" type="number" min="0" step="any" inputmode="decimal" ${key==='fiber'?'':'required'} value="${row[key]??''}"></label>`).join('')}</details>
     <label><input type="checkbox" name="favorite">Als eigenes Lebensmittel speichern</label>
@@ -110,6 +111,11 @@ window.fitLabFoodStudio=(()=>{
 
    };
    form.oninput=()=>preview(true);preview();
+   form.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
+    const field=form.elements.g;
+    field.value=Math.min(10000,Math.max(0.01,Math.round(((field.valueAsNumber||0)+Number(button.dataset.step))*100)/100));
+    preview(true);
+   });
    if(row.image&&/^https:\/\/images\.openfoodfacts\.org\//.test(row.image)){
     const image=document.createElement('img');image.alt='Produktbild';image.src=row.image;form.prepend(image);
    }
@@ -136,17 +142,27 @@ window.fitLabFoodStudio=(()=>{
     ${favorite?'':`<label>${isScanner?'EAN / Barcode':'Lebensmittel'}<input name="query" type="${isScanner?'text':'search'}" ${isScanner?'inputmode="numeric" pattern="[0-9]*"':'placeholder="z. B. Haferflocken"'}></label>
     ${buttons(isScanner?'Barcode suchen':'Online-Suche','lookup')}`}
     ${isScanner?`${buttons('Kamera','camera')}<video hidden playsinline muted></video>${buttons('Kamera schließen','stop')}<label>Barcode-Foto<input type="file" accept="image/*" capture="environment"></label>`:''}
-    <div data-results></div>${buttons('Eigenes Lebensmittel','manual')}<p class="note"><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts · ODbL</a></p>`);
+    <div data-results></div>${!isScanner&&!favorite?'<div data-suggestions></div>':''}${buttons('Eigenes Lebensmittel','manual')}<p class="note"><a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer">Open Food Facts · ODbL</a></p>`);
    const query=dialog.querySelector('[name=query]'),results=dialog.querySelector('[data-results]');
-   const bind=items=>{
-    results.replaceChildren(...items.map(item=>{
-     const button=document.createElement('button');button.type='button';button.textContent=item.n;
-     button.onclick=()=>entry(item,meal);return button;
-    }));
+   const productButton=item=>{
+    const button=document.createElement('button');button.type='button';button.textContent=item.n;
+    button.onclick=()=>entry(item,meal);return button;
    };
+   const bind=items=>results.replaceChildren(...items.map(productButton));
+   const suggestions=dialog.querySelector('[data-suggestions]');
+   if(suggestions){
+    const group=(title,items)=>{
+     if(!items.length)return;
+     const heading=document.createElement('h3');heading.textContent=title;
+     suggestions.append(heading,...items.map(productButton));
+    };
+    group('Favoriten',model.favorites.slice(0,6));
+    void port.command('food.recent',{}).then(result=>group('Zuletzt verwendet',result.items||[]));
+   }
    const remote=async(value,online)=>{
     const result=await action('food.online',{query:value,search:online});
     if(!dialog.open)return;
+    if(suggestions)suggestions.hidden=true;
     if(!online&&result.items?.length)entry(result.items[0],meal);else bind(result.items||[]);
     if(result.term){
      const link=document.createElement('a');link.href='https://world.openfoodfacts.org/cgi/search.pl?search_terms='+encodeURIComponent(result.term);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Bei Open Food Facts suchen';results.append(link);
@@ -154,7 +170,7 @@ window.fitLabFoodStudio=(()=>{
    };
    if(!isScanner&&!favorite){
     let seq=0;
-    query.oninput=async()=>{const current=++seq;const result=await port.command('food.search',{query:query.value});if(current===seq)bind(result.items||[]);};
+    query.oninput=async()=>{suggestions.hidden=!!query.value.trim();if(!suggestions.hidden){++seq;bind([]);return}const current=++seq;const result=await port.command('food.search',{query:query.value});if(current===seq)bind(result.items||[]);};
    }
    if(favorite)bind([...model.favorites,...model.recipes]);
    const lookup=dialog.querySelector('[data-action=lookup]');

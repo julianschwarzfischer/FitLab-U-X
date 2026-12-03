@@ -3,7 +3,7 @@ test('Food Studio original view proposes, writes, edits and removes a real diary
  await page.setViewportSize({width:390,height:844});
  await page.goto('/?pilot=food-studio');
  const studio=page.locator('fitlab-food-studio');
- await expect(studio.getByRole('heading',{name:'Dein Ernährungstag.'})).toBeVisible();
+ await expect(studio.getByRole('heading',{name:'Deine Energie. Dein Gleichgewicht.'})).toBeVisible();
  await expect(page.locator('#nutrition')).toBeHidden();
  await studio.getByRole('link',{name:/Lebensmittel suchen/}).click();
  await studio.getByRole('searchbox',{name:'Lebensmittel'}).fill('Haferflocken');
@@ -177,6 +177,7 @@ test('Food Studio manages custom food, saved meals, recipes, prior day, targets 
  await dialog.getByRole('checkbox').check();
  await dialog.getByRole('button',{name:'Eintragen',exact:true}).click();
  await expect.poll(async()=> (await read()).favorites[0]?.n).toBe('Eigenes Pilotessen');
+ await studio.locator('.meal').filter({hasText:'Eigenes Pilotessen'}).locator('summary').click();
  await studio.getByText('Mahlzeit als Favorit speichern',{exact:true}).click();
  await dialog.getByLabel('Name').fill('Pilotmahlzeit');
  await dialog.getByRole('button',{name:'Speichern',exact:true}).click();

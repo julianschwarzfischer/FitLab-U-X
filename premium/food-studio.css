@@ -51,3 +51,15 @@ dialog [data-grams][aria-pressed=true]{color:#142015;background:#a6b69b;border-c
 main>.water{background:#152019aa}
 .energy-note{font-size:12px;line-height:1.5;color:#dadfce}
 .balance-action{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#e5efcc;font-weight:650}
+
+dialog.sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#263325f4,#121d18f2);border-color:#dbe5cc44;box-shadow:0 -16px 70px #080f0b66;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:#0b130e66}
+.sheet [data-suggestions] button,.sheet [data-results] button{margin:3px;text-align:left}
+.sheet .amount-steps,.meal-choice{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.meal-choice{border:0;padding:0}
+.meal-choice label{position:relative;display:inline-flex;margin:0}
+.meal-choice input{position:absolute;opacity:0;width:1px;height:1px}
+.meal-choice span{display:grid;place-items:center;min-height:44px;padding:8px 11px;border:1px solid #718069;border-radius:12px}
+.meal-choice input:checked+span{background:#c2d3ac;color:#182219}
+.meal-choice input:focus-visible+span{outline:2px solid white}
+.meal-options{border:0;padding:6px 0 0}.meal-options summary{font-size:12px;color:#c2cdb9;min-height:44px}

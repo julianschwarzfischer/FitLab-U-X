@@ -3104,6 +3104,17 @@ function studioRead(date){
   favorites:state.favorites,recipes:state.recipes,savedMeals:state.mealFavorites14||[],draft:draft?.date===date&&!draft.bookingId?draft:null};
 }
 const studioCommands={
+ 'food.recent'(){
+  const items=[],names=new Set();
+  for(const date of Object.keys(state.log).sort().reverse()){
+   for(const row of [...state.log[date]].reverse()){
+    if(!validFood(row,true)||names.has(row.n))continue;
+    names.add(row.n);items.push(row);
+    if(items.length===6)return {status:'ok',items};
+   }
+  }
+  return {status:'ok',items};
+ },
  'food.search'({query}){
   return typeof query==='string'?{status:'ok',items:xpDiarySearch(query.slice(0,500))}:{status:'invalid'};
  },

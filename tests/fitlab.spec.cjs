@@ -2901,3 +2901,43 @@ test('Food Studio energy overview compares diary intake with the full-day model'
  await expect(studio.locator('[data-burn]')).toHaveText('–');
  await expect(studio.locator('[data-balance]')).toHaveText('–');
 });
+
+test('Food Studio mobile capture returns to the meal and refreshes the diary',async({page},testInfo)=>{
+ await page.setViewportSize({width:390,height:844});
+ await ready(page,'m',false);
+ await page.evaluate(async()=>{
+  const oat={n:'Haferflocken',k:360,p:13,c:60,f:7,fiber:10,g:80,meal:meals[0]};
+  state.log[coachDate(-1)]=[{...oat,_fid:'prior-oats'}];
+  state.favorites=[{n:'Naturjoghurt',k:60,p:4,c:5,f:2}];await save();
+  xpPersonalNavigate('diary');
+ });
+ const studio=page.locator('fitlab-food-studio'),dialog=studio.getByRole('dialog');
+ const open=studio.getByRole('link',{name:'Mittagessen hinzufügen'});
+ await open.evaluate(e=>e.scrollIntoView({block:'center',behavior:'instant'}));
+ const y=await page.evaluate(()=>scrollY);
+ await open.click();
+ await expect(dialog.getByRole('button',{name:'Naturjoghurt'})).toBeVisible();
+ await expect(dialog.getByRole('heading',{name:'Zuletzt verwendet'})).toBeVisible();
+ await page.screenshot({path:testInfo.outputPath('suche.png'),animations:'disabled'});
+ await dialog.getByRole('button',{name:'Haferflocken',exact:true}).click();
+ await expect(dialog.getByRole('radio',{name:'Mittagessen'})).toBeChecked();
+ await dialog.getByRole('button',{name:'100 g',exact:true}).click();
+ await dialog.getByRole('button',{name:'+10 g',exact:true}).click();
+ await dialog.getByRole('button',{name:'−10 g',exact:true}).click();
+ await dialog.getByRole('radio',{name:'Abendessen'}).check();
+ await page.screenshot({path:testInfo.outputPath('portion.png'),animations:'disabled'});
+ await dialog.getByRole('button',{name:'Eintragen',exact:true}).click();
+ await expect(studio.locator('[data-intake]')).toHaveText('360');
+ await expect(studio.locator('.mini-meter').first()).toContainText('13');
+ const target=await page.evaluate(()=>studioRead(dateKey()).target.tdee);
+ await expect(studio.locator('[data-balance]')).toHaveText((360-target).toLocaleString('de-DE')+' kcal');
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(y);
+ await expect(studio.locator('.meal').filter({hasText:'Abendessen'})).toContainText('Haferflocken');
+ await studio.getByRole('button',{name:'Bearbeiten',exact:true}).click();
+ await dialog.getByLabel('Menge in Gramm').fill('50');
+ await dialog.getByRole('button',{name:'Änderung speichern'}).click();
+ await expect(studio.locator('[data-intake]')).toHaveText('180');
+ await studio.getByRole('button',{name:'Haferflocken löschen'}).click();
+ await dialog.getByRole('button',{name:'Bestätigen'}).click();
+ await expect(studio.locator('[data-intake]')).toHaveText('–');
+});
