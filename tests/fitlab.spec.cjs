@@ -185,7 +185,7 @@ test('real QA5 application automatically migrates into current IndexedDB', async
   expect(legacy).toEqual(saved);
   await page.unroute(root,oldRoute);
   await page.reload();
-  await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 3.9.1 DESIGN FIDELITY');
+  await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 4.0 · PWA 10');
   await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0,{timeout:20000});
   const migrated=await canonical(page);
   expect(migrated.p.age).toBe(41);
@@ -1156,6 +1156,7 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
   for(const id of ['sq','bp','row','oh','lu'])assets['/media/poses/'+id+'.webp']='image/webp';
   for(const name of ['path','strength'])assets['/media/scenes/'+name+'.webp']='image/webp';
   for(const name of ['head-to-toe','food','training','recovery','cockpit','head-to-toe-male','training-male','head-to-toe-neutral','training-neutral'])assets['/media/hero/'+name+'.webp']='image/webp';
+  assets['/pwa/development-manifest.js']='text/javascript';
   assets['/design-story.js']=assets['/personal-dashboard.js']=assets['/unified-premium.js']='text/javascript';
   assets['/unified-premium.css']='text/css';
   assets['/premium/diary-port.js']=assets['/premium/food-studio.js']='text/javascript';
@@ -1187,7 +1188,7 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
   let context;
   try{
     context=await browser.newContext({baseURL:`http://127.0.0.1:${server.address().port}`,serviceWorkers:'allow'});
-    const page=await context.newPage();
+    let page=await context.newPage();
     await ready(page,'m',!/^3\.[67]/.test(previousVersion));
     await expect(page.locator('#appVersion')).toContainText('EVOLUTION '+previousVersion);
     await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
@@ -1214,23 +1215,22 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
     const prior=await canonical(page),previousController=await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL);
     expect(previousController).toMatch(/\/sw\.js$/);
     version=1;
-    await page.evaluate(async()=>{
-      window.testControllerChanged=false;
-      navigator.serviceWorker.addEventListener('controllerchange',()=>window.testControllerChanged=true,{once:true});
-      await (await navigator.serviceWorker.ready).update();
-    });
-    await page.waitForFunction(()=>window.testControllerChanged);
+    await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()});
+    await page.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting);
+    const launch=page.url();
+    await page.close();
+    page=await context.newPage();
+    await page.goto(launch);
     await page.waitForFunction(async previous=>{
       const keys=await caches.keys();
-      return keys.some(key=>key.endsWith('evolution-3-9-1-design-fidelity'))&&!keys.some(key=>key.endsWith('evolution-'+previous.toLowerCase().replace(/[. ]/g,'-')));
+      return keys.some(key=>key.includes(':4.0-'))&&!keys.some(key=>key.endsWith('evolution-'+previous.toLowerCase().replace(/[. ]/g,'-')));
     },previousVersion);
-    await page.reload();
-    await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 3.9.1 DESIGN FIDELITY');
+    await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 4.0 · PWA 10');
     await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
     expect(await canonical(page)).toEqual(prior);
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 3.9.1 DESIGN FIDELITY');
+    await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 4.0 · PWA 10');
     await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
     if(previousVersion.startsWith('3.5')){
       await page.getByRole('button',{name:/Erlebnis entdecken/}).click();

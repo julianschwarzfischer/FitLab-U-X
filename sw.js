@@ -1,7 +1,49 @@
-const SCOPE_ID=encodeURIComponent(new URL(self.registration.scope).pathname);
-const CACHE_PREFIX='fitnesslab-experience-'+SCOPE_ID+'-';
-const CACHE=CACHE_PREFIX+'1-6-2-evolution-3-9-1-design-fidelity';
-const FILES=['./premium/assets/f48d99395fcef653.webp','./premium/recovery.html','./premium/assets/1723fd1f2d52eef3.webp','./premium/assets/4f3d3ee4590dbddd.webp','./premium/assets/ee4490060df6f623.webp','./premium/assets/eeec3af1eca4899a.webp','./premium/identity.html','./premium/progress.html','./premium/settings.html','./premium/studios.js','./premium/vault.html','./premium/diary-port.js','./premium/food-studio.js','./premium/food-studio.css','./premium/food-studio.html','./unified-premium.js?v=391','./unified-premium.css?v=391','./media/premium/food-studio.webp','./media/premium/goal.webp','./media/premium/recovery.webp','./media/premium/training-female.webp','./media/premium/training-male.webp','./','./index.html','./nutrition/safety.js?v=391','./nutrition/allergen-matrix.json?v=391','./nutrition/goal.js?v=391','./nutrition/goal-view.js?v=391','./nutrition/goal.css?v=391','./nutrition/engine.js?v=391','./nutrition/experience.js?v=391','./nutrition/foods.json?v=391','./nutrition/recipes/R001.webp','./nutrition/recipes/R002.webp','./nutrition/recipes/R003.webp','./nutrition/recipes/R004.webp','./nutrition/recipes/R005.webp','./nutrition/recipes/R006.webp','./nutrition/recipes/R007.webp','./nutrition/recipes/R008.webp','./nutrition/recipes/R009.webp','./nutrition/recipes/R010.webp','./nutrition/recipes/R011.webp','./nutrition/recipes/R012.webp','./nutrition/recipes/R013.webp','./nutrition/recipes/R014.webp','./nutrition/recipes/R015.webp','./nutrition/recipes/R016.webp','./nutrition/recipes/R017.webp','./nutrition/recipes/R018.webp','./nutrition/recipes/R019.webp','./nutrition/recipes/R020.webp','./nutrition/recipes/R021.webp','./nutrition/recipes/R022.webp','./nutrition/recipes/R023.webp','./nutrition/recipes/R024.webp','./nutrition/recipes/R025.webp','./nutrition/recipes/R026.webp','./nutrition/recipes/R027.webp','./nutrition/recipes/R028.webp','./nutrition/recipes/R029.webp','./nutrition/recipes/R030.webp','./nutrition/recipes.json?v=391','./nutrition/reference.css?v=391','./design-story.js','./personal-dashboard.js','./media/design-first/identity-female.webp','./media/design-first/identity-male.webp','./media/design-first/nutrition.webp','./media/design-first/recovery.webp','./media/design-first/training-female.webp','./media/design-first/training-male.webp','./brand.js','./exercise-atlas.js','./premium-ux.css','./cinematic.css','./cinematic.js','./first-impression.css','./media/hero/head-to-toe.webp','./media/hero/food.webp','./media/hero/training.webp','./media/hero/recovery.webp','./media/hero/cockpit.webp','./media/hero/head-to-toe-male.webp','./media/hero/training-male.webp','./media/hero/head-to-toe-neutral.webp','./media/hero/training-neutral.webp','./media/scenes/recovery.webp','./media/poses/sq.webp','./media/poses/bp.webp','./media/poses/row.webp','./media/poses/oh.webp','./media/poses/lu.webp','./manifest.json','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting();})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;const u=new URL(e.request.url);const scope=new URL(self.registration.scope);const entry=u.pathname===scope.pathname||u.pathname===scope.pathname+'index.html';if(e.request.mode==='navigate'&&entry){e.respondWith((async()=>{const c=await caches.open(CACHE);try{const r=await fetch(e.request,{cache:'no-store'});if(!r.ok)throw Error('Navigation unavailable');await c.put(new URL('index.html',scope).href,r.clone());return r;}catch{return (await c.match(new URL('index.html',scope).href))||Response.error();}})());return;}e.respondWith(caches.open(CACHE).then(async c=>(await c.match(e.request))||fetch(e.request)));});
+// The release packager embeds the manifest here so a worker update is self-contained.
+importScripts('./pwa/development-manifest.js');
+const scope=self.registration.scope;
+const prefix='fitnesslab-release:'+scope+':';
+const cacheName=prefix+RELEASE.id;
+const root=new URL(scope);
+function asset(path){
+ const url=new URL(RELEASE.directory+path,scope);
+ if(!RELEASE.directory)url.searchParams.set('fitlab-build',RELEASE.id);
+ return url.href;
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(cacheName);
+ // addAll validates every integrity digest before its single cache transaction.
+ const requests=Object.entries(RELEASE.files).map(([path,integrity])=>
+  new Request(asset(path),{integrity,cache:'reload',redirect:'error'}));
+ await cache.addAll(requests);
+ // Open documents keep their original controller until all its clients close.
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys()){
+  if((key.startsWith(prefix)&&key!==cacheName)||key.startsWith('fitnesslab-experience-'+encodeURIComponent(root.pathname)+'-'))await caches.delete(key);
+ }
+})()));
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return;
+ const relative=url.pathname.slice(root.pathname.length);
+ const entry=request.mode==='navigate'&&(relative===''||relative==='index.html');
+ const qualified=RELEASE.directory?relative.startsWith(RELEASE.directory):url.searchParams.has('fitlab-build');
+ const path=entry?'index.html':qualified&&RELEASE.directory?relative.slice(RELEASE.directory.length):relative;
+ if(!entry&&!Object.hasOwn(RELEASE.files,path)){
+  if(relative.startsWith('releases/')||/^(media|premium|nutrition)\//.test(relative)||['script','style','manifest'].includes(request.destination))event.respondWith(Response.error());
+  return;
+ }
+ if(!entry&&!qualified){
+  event.respondWith(Response.redirect(asset(path)));
+  return;
+ }
+ if(!entry&&url.searchParams.has('fitlab-build')&&url.searchParams.get('fitlab-build')!==RELEASE.id){
+  event.respondWith(Response.error());return;
+ }
+ event.respondWith((async()=>{
+  const cache=await caches.open(cacheName),response=await cache.match(asset(path));
+  if(!response)return Response.error();
+  // Keep the entry document at its installed URL, including its tenant and storage namespace.
+  return entry?new Response(response.body,{headers:response.headers}):response;
+ })());
+});
