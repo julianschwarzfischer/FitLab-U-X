@@ -2733,3 +2733,31 @@ test('Immersive set entry persists load, repetitions and confirmation after reop
  await expect(row.getByRole('button')).toHaveAttribute('aria-pressed','true');
  await expect(card.locator('.set-panel-head small')).toHaveText(/^1 \/ /);
 });
+
+test('Immersive rest timer extends, restores remaining time and skips the pause',async({page})=>{
+ await page.setViewportSize({width:375,height:812});
+ await ready(page,'m',false);
+ await page.goto('/?bereich=training');
+ await page.locator('#xpPremiumTraining [data-plan-start]').click();
+ const row=page.locator('#trainingout .workFocus:visible .setline').first();
+ await row.getByRole('spinbutton').first().fill('9');
+ await row.getByRole('button').click();
+ const panel=page.locator('#pauseDisplay');
+ await expect(panel.getByText('Satzpause',{exact:true})).toBeVisible();
+ const clock=panel.getByRole('timer');
+ await expect(clock).toHaveCSS('font-size','28px');
+ const saved=()=>page.evaluate(()=>JSON.parse(fitStore161.getItem('fitnesslab-pause')));
+ const initial=await saved();
+ await panel.getByRole('button',{name:'+15 s',exact:true}).click();
+ const end=initial.end+15000;
+ expect((await saved()).end).toBe(end);
+ await page.clock.setFixedTime(new Date(end-17000));
+ await page.reload();
+ await expect(clock).toHaveText('00:17');
+ await panel.getByRole('button',{name:'Weiter'}).click();
+ await expect(panel).toBeHidden();
+ expect(await saved()).toBeNull();
+ await page.reload();
+ await expect(row.getByRole('button')).toHaveAttribute('aria-pressed','true');
+ await expect(panel).toBeHidden();
+});

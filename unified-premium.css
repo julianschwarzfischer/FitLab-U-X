@@ -167,3 +167,10 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
 #trainingout .workFocus .setline button{grid-column:-2;grid-row:1;min-height:44px;margin:0;padding:0;border:1px solid #9db09670;border-radius:12px;background:#1a281b;font-size:0}
 #trainingout .workFocus .setline button::before{content:'';display:inline-grid;place-items:center;width:24px;height:24px;border:1px solid #bbcaaf;border-radius:6px;vertical-align:middle}
 #trainingout .workFocus .setline button[aria-pressed=true]::before{content:'✓';background:#b4c6a5;color:#162017;font-size:18px}
+
+#trainingout #pauseDisplay:not(:empty){background:#19261c;color:#f4f5ef;border:1px solid #aebda76a;border-radius:16px;padding:0 12px}
+#pauseDisplay .workTimer{flex-wrap:wrap;gap:8px;padding:12px 0}
+#pauseDisplay .workTimer small{color:#bfd0b5;text-transform:uppercase;letter-spacing:.1em;font-size:11px;font-weight:700}
+#pauseDisplay .workTimer .clock{display:block;color:inherit;font-size:28px;line-height:1.15}
+#pauseDisplay .timerActions{gap:8px}
+#pauseDisplay .timerActions button{width:auto;min-height:44px;background:#253327;color:#f4f5ef;border:1px solid #aebda76a;border-radius:12px;padding:10px;font-weight:700}

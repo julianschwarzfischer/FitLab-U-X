@@ -1264,7 +1264,21 @@ let old=$('trainProgress');if(old){old.hidden=true;let bar=old.nextElementSiblin
 const begin62=beginAt;beginAt=function(j,day){const result=begin62(j,day);const focus=()=>{if(state.trainingDraft&&$('trainingout').querySelector('.workFocus'))showExercise63(j)};if(result instanceof Promise)return result.then(focus);focus()};
 const record62=recordSet;recordSet=function(j,k,key,value){if(key==='done')focus63=j;record62(j,k,key,value)};
 const startPause62=startPause;startPause=function(j){let item=state.trainingDraft?.items[j],field=$('pause'+j);if(!item)return;if(field&&!setPause(j,field.value)){field.setCustomValidity('Bitte eine ganze Pausendauer zwischen 15 und 300 Sekunden eingeben.');field.reportValidity();field.setCustomValidity('');return;}if(!Number.isInteger(item.pause)||item.pause<15||item.pause>300)return;timerDuration63=item.pause;startPause62(j);xp22PauseSave()};
-const updatePause62=updatePause;updatePause=function(){let el=$('pauseDisplay');if(!el)return;let sec=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));el.hidden=!sec;if(!sec){el.replaceChildren();return}if(!el.querySelector('.workTimer'))el.innerHTML='<span class="workTimer"><span class="timerRing" aria-hidden="true"></span><span><small>Pause</small><br><strong class="clock"></strong></span><span class="timerActions"><button class="secondary" onclick="adjustPause63(15)">+15 s</button><button class="secondary" onclick="xpContinueFromPause()">Weiter</button></span></span>';el.querySelector('.clock').textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;el.querySelector('.timerRing').style.setProperty('--timerPct',Math.min(100,100*sec/Math.max(1,timerDuration63))+'%')};
+const updatePause62=updatePause;
+updatePause=function(){
+ const el=$('pauseDisplay');
+ if(!el)return;
+ const sec=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));
+ el.hidden=!sec;
+ if(!sec){el.replaceChildren();return}
+ if(!el.querySelector('.workTimer')){
+  el.innerHTML=`<span class="workTimer"><span><small>Satzpause</small><strong class="clock" role="timer" aria-label="Verbleibende Satzpause" aria-live="off"></strong></span>
+   <span class="timerActions"><button class="secondary" onclick="adjustPause63(15)">+15 s</button><button class="secondary" onclick="xpContinueFromPause()">Weiter</button></span></span>`;
+ }
+ const time=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ const clock=el.querySelector('.clock');
+ if(clock.textContent!==time)clock.textContent=time;
+};
 function xpContinueFromPause(){
  skipPause();
  const item=state.trainingDraft?.items[focus63],next=state.trainingDraft?.items[focus63+1];
