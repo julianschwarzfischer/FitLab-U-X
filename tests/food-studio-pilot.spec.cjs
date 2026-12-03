@@ -54,7 +54,7 @@ test('Food Studio preserves a draft and performs an offline booking with the act
  await expect.poll(()=>page.evaluate(()=>xp22ReadPortion())).toBe(null);
  await page.reload();
  await expect(studio.getByText('Haferflocken, trocken',{exact:true})).toBeVisible();
- await expect(studio.locator('.dial-center small')).toHaveText('Kein belegtes Tagesziel');
+ await expect(studio.locator('[data-goal]')).toHaveText('–');
 });
 
 test('Food Studio rejects an edit from a stale tab before touching canonical data',async({page,context})=>{

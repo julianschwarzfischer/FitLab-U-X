@@ -25,13 +25,21 @@ window.fitLabFoodStudio=(()=>{
    const {used,target,day,rows,fiber,fiberTarget,water,waterGoal}=model;
    $('.day strong').textContent=date===model.today?'Heute':dateLabel.format(new Date(date+'T00:00:00Z'));
    $('.day small').textContent=date===model.today?dateLabel.format(new Date(date+'T00:00:00Z')):date;
-   const calorie=$('.dial-center strong');
-   calorie.firstChild.textContent=day.rows?fmt(used.k)+' ':'– ';
-   $('.dial-center small').textContent=target?'von '+fmt(target.k)+' kcal':'Kein belegtes Tagesziel';
-   dial($('.large-dial'),used.k,target?.k);
-   const remaining=target?target.k-used.k:null;
-   $('.remaining b').textContent=remaining===null?'–':fmt(Math.abs(remaining))+' kcal';
-   $('.remaining small').textContent=remaining===null?'Tagesziel pausiert oder unbekannt':remaining<0?'über Tagesziel':'verbleibend';
+   const burn=Number.isFinite(target?.tdee)&&target.tdee>0?target.tdee:null;
+   const intake=day.rows?used.k:null;
+   const scale=Math.max(intake||0,burn||0,1);
+   for(const [selector,value] of [['intake',intake],['burn',burn]]){
+    $('[data-'+selector+']').textContent=value===null?'–':fmt(value);
+    $('.energy-ring.'+selector).style.setProperty('--fill',(100*(value||0)/scale)+'%');
+   }
+   const balance=day.valid&&intake!==null&&burn!==null?intake-burn:null;
+   $('[data-balance]').textContent=balance===null?'–':(balance>0?'+':'')+fmt(balance)+' kcal';
+   $('.balance-axis').hidden=balance===null;
+   $('.balance-axis i').style.left=(50+50*(balance||0)/scale)+'%';
+   $('[data-interpretation]').textContent=balance===null?(intake===null?'Mahlzeit erfassen, um die Aufnahme zu sehen.':!day.valid?'Tagebucheinträge prüfen.':'Keine Verbrauchsprognose für diesen Tag verfügbar.'):
+    balance<0?'Gebuchte Aufnahme unter dem prognostizierten Tagesverbrauch.':balance>0?'Gebuchte Aufnahme über dem prognostizierten Tagesverbrauch.':'Gebuchte Aufnahme entspricht der Tagesprognose.';
+   $('[data-goal]').textContent=target?fmt(target.k)+' kcal':'–';
+   $('.remaining b').textContent=target?fmt(target.k-used.k)+' kcal':'–';
    root.querySelectorAll('.mini-meter').forEach((element,index)=>{
     const [key,goal]=[['p','protein'],['c','carbs'],['f','fat']][index];
     element.querySelector('strong').firstChild.textContent=day.rows?fmt(used[key]):'–';
@@ -39,8 +47,8 @@ window.fitLabFoodStudio=(()=>{
     dial(element,used[key],target?.[goal]);
    });
    const hydration=$('.water h2');
-   hydration.firstChild.textContent=fmt(water/1000)+' l ';
-   hydration.querySelector('small').textContent='von '+fmt(waterGoal/1000)+' l';
+   hydration.firstChild.textContent=(water/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l ';
+   hydration.querySelector('small').textContent='von '+(waterGoal/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l';
    $('.water .track i').style.width=Math.min(100,water/waterGoal*100)+'%';
    $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':''}`;
    if(!root.activeElement?.closest('[data-meals]')){

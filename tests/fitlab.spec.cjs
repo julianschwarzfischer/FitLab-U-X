@@ -2873,3 +2873,31 @@ test('Mobile training has one primary start and docked exercise controls',async(
   await expect(reps).toHaveValue('11');
  }finally{await context.close()}
 });
+
+test('Food Studio energy overview compares diary intake with the full-day model',async({page},testInfo)=>{
+ await page.setViewportSize({width:390,height:844});
+ await ready(page,'m',false);
+ await page.evaluate(async()=>{
+  state.log[dateKey()]=[{n:'Haferflocken',meal:meals[0],g:100,k:360,p:13,c:60,f:7,fiber:10,_fid:'test-oats'}];
+  state.water[dateKey()]=750;
+  await save();
+ });
+ await page.evaluate(()=>xpPersonalNavigate('diary'));
+ const studio=page.locator('fitlab-food-studio');
+ const model=await page.evaluate(()=>studioRead(dateKey()));
+ const fmt=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1});
+ expect(model.target.tdee).toBeGreaterThan(360);
+ await expect(studio.locator('[data-burn]')).toHaveText(fmt(model.target.tdee));
+ await expect(studio.locator('[data-intake]')).toHaveText('360');
+ await expect(studio.locator('[data-balance]')).toHaveText(fmt(360-model.target.tdee)+' kcal');
+ await expect(studio.locator('.remaining b')).toHaveText(fmt(model.target.k-360)+' kcal');
+ await expect(studio.locator('.mini-meter').first()).toContainText('13');
+ expect(await studio.evaluate(el=>getComputedStyle(el,'::before').position)).toBe('fixed');
+ await page.screenshot({path:testInfo.outputPath('energie.png'),animations:'disabled'});
+ await studio.locator('.water').scrollIntoViewIfNeeded();
+ await expect(studio.locator('.water')).toContainText('0,75 l');
+ await page.screenshot({path:testInfo.outputPath('tagebuch.png'),animations:'disabled'});
+ await studio.getByRole('link',{name:'Vortag'}).click();
+ await expect(studio.locator('[data-burn]')).toHaveText('–');
+ await expect(studio.locator('[data-balance]')).toHaveText('–');
+});

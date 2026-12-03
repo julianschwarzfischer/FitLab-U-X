@@ -27,3 +27,27 @@ main>:not(.food-studio){position:relative;background:#10160f}
 dialog .primary{width:100%}
 dialog [data-close]{display:block;width:100%;margin-top:8px;border-color:transparent;background:transparent;color:#c7cdbf;font-size:13px}
 dialog [data-grams][aria-pressed=true]{color:#142015;background:#a6b69b;border-color:#a6b69b}
+
+:host{position:relative;isolation:isolate;background:transparent}
+:host::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#0d170f80,#0d170fb3 60%,#0d170fd6),url(../media/premium/food-studio.webp) center/cover no-repeat}
+.food-studio,main>:not(.food-studio){background:transparent}
+.food-studio::before,.food-studio::after{content:none}
+.studio-meter,.limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.studio-meter{padding:12px 0}
+.studio-meter>div{width:100%}
+.energy-ring{--ink:#c4df99;width:min(100%,150px);aspect-ratio:1;margin:0 auto 8px;display:flex;flex-direction:column;justify-content:center;position:relative;border-radius:50%;background:#16201875}
+.energy-ring::before{content:"";position:absolute;inset:0;border-radius:inherit;background:conic-gradient(var(--ink) var(--fill,0%),#ffffff30 0);mask:radial-gradient(closest-side,transparent 90%,black 92%)}
+.energy-ring.burn{--ink:#efc590}
+.energy-ring strong,.balance strong{font-size:clamp(24px,7vw,34px);font-variant-numeric:tabular-nums}
+.balance,.limits,.water,.meal{background:#152019aa;border:1px solid #e8eed02e;border-radius:16px;padding:14px}
+.balance strong,.limits b{display:block}
+.balance-axis{position:relative;height:5px;margin:12px 5px;background:linear-gradient(90deg,#9eb99f,#e6e3c9,#cba575);border-radius:5px}
+.balance-axis::after,.balance-axis i{position:absolute;top:50%;transform:translate(-50%,-50%);background:#fff}
+.balance-axis::after{content:"";left:50%;height:10px;width:1px}
+.balance-axis i{width:10px;height:10px;border-radius:50%}
+.limits{margin:10px 0 16px}
+.limits .remaining{position:static;background:none;border:0;border-radius:0;border-left:1px solid #ffffff36;box-shadow:none;padding:0;margin:0}
+.limits b,.limits .remaining b{font-size:17px}
+main>.water{background:#152019aa}
+.energy-note{font-size:12px;line-height:1.5;color:#dadfce}
+.balance-action{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#e5efcc;font-weight:650}
