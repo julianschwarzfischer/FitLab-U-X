@@ -1,7 +1,154 @@
-const SCOPE_ID=encodeURIComponent(new URL(self.registration.scope).pathname);
-const CACHE_PREFIX='fitnesslab-experience-'+SCOPE_ID+'-';
-const CACHE=CACHE_PREFIX+'1-6-2-evolution-3-9-1-design-fidelity';
-const FILES=['./unified-premium.js?v=391','./unified-premium.css?v=391','./media/premium/food-studio.webp','./media/premium/goal.webp','./media/premium/recovery.webp','./media/premium/training-female.webp','./media/premium/training-male.webp','./','./index.html','./nutrition/safety.js?v=391','./nutrition/allergen-matrix.json?v=391','./nutrition/goal.js?v=391','./nutrition/goal-view.js?v=391','./nutrition/goal.css?v=391','./nutrition/engine.js?v=391','./nutrition/experience.js?v=391','./nutrition/foods.json?v=391','./nutrition/recipes/R001.webp','./nutrition/recipes/R002.webp','./nutrition/recipes/R003.webp','./nutrition/recipes/R004.webp','./nutrition/recipes/R005.webp','./nutrition/recipes/R006.webp','./nutrition/recipes/R007.webp','./nutrition/recipes/R008.webp','./nutrition/recipes/R009.webp','./nutrition/recipes/R010.webp','./nutrition/recipes/R011.webp','./nutrition/recipes/R012.webp','./nutrition/recipes/R013.webp','./nutrition/recipes/R014.webp','./nutrition/recipes/R015.webp','./nutrition/recipes/R016.webp','./nutrition/recipes/R017.webp','./nutrition/recipes/R018.webp','./nutrition/recipes/R019.webp','./nutrition/recipes/R020.webp','./nutrition/recipes/R021.webp','./nutrition/recipes/R022.webp','./nutrition/recipes/R023.webp','./nutrition/recipes/R024.webp','./nutrition/recipes/R025.webp','./nutrition/recipes/R026.webp','./nutrition/recipes/R027.webp','./nutrition/recipes/R028.webp','./nutrition/recipes/R029.webp','./nutrition/recipes/R030.webp','./nutrition/recipes.json?v=391','./nutrition/reference.css?v=391','./design-story.js','./personal-dashboard.js','./media/design-first/identity-female.webp','./media/design-first/identity-male.webp','./media/design-first/nutrition.webp','./media/design-first/recovery.webp','./media/design-first/training-female.webp','./media/design-first/training-male.webp','./brand.js','./exercise-atlas.js','./premium-ux.css','./cinematic.css','./cinematic.js','./first-impression.css','./media/hero/head-to-toe.webp','./media/hero/food.webp','./media/hero/training.webp','./media/hero/recovery.webp','./media/hero/cockpit.webp','./media/hero/head-to-toe-male.webp','./media/hero/training-male.webp','./media/hero/head-to-toe-neutral.webp','./media/hero/training-neutral.webp','./media/scenes/recovery.webp','./media/poses/sq.webp','./media/poses/bp.webp','./media/poses/row.webp','./media/poses/oh.webp','./media/poses/lu.webp','./manifest.json','./icon-180.png','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES.map(url=>new Request(url,{cache:'reload'})));await self.skipWaiting();})()));
-self.addEventListener('activate',e=>e.waitUntil((async()=>{await Promise.all((await caches.keys()).filter(k=>k.startsWith(CACHE_PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim();})()));
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||!e.request.url.startsWith(self.registration.scope))return;const u=new URL(e.request.url);const scope=new URL(self.registration.scope);const entry=u.pathname===scope.pathname||u.pathname===scope.pathname+'index.html';if(e.request.mode==='navigate'&&entry){e.respondWith((async()=>{const c=await caches.open(CACHE);try{const r=await fetch(e.request,{cache:'no-store'});if(!r.ok)throw Error('Navigation unavailable');await c.put(new URL('index.html',scope).href,r.clone());return r;}catch{return (await c.match(new URL('index.html',scope).href))||Response.error();}})());return;}e.respondWith(caches.open(CACHE).then(async c=>(await c.match(e.request))||fetch(e.request)));});
+// The release packager embeds the manifest here so a worker update is self-contained.
+const RELEASE={
+  "id": "4.0-b634912421fdc29974d5",
+  "directory": "releases/4.0-b634912421fdc29974d5/",
+  "files": {
+    "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
+    "cinematic.css": "sha256-K1JaCoFLC6moxOgOLUPvT6snQPJrgOeO9u8qP4fmeMk=",
+    "cinematic.js": "sha256-xwQgN+VEMiWESDWE49YNahJOhZhv1sa1KBrk3ezs2c4=",
+    "design-story.js": "sha256-2XvdRe3eP2sukXb4NR9nefSK9WY3qapImPQ8XQvTuR4=",
+    "exercise-atlas.js": "sha256-6ULV0Iabg3ZX7XyvvhjIxUboA6++i3yfiixPFRGuzCk=",
+    "first-impression.css": "sha256-cqTnwrncKKJxEc17fQ/gz1Hxr40pdvdk0wA7WXaVpss=",
+    "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
+    "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
+    "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
+    "index.html": "sha256-wSaZCt/jb2MT4ePKnPMZ5BzsMsv7quZOWz2tXiaH4VY=",
+    "manifest.json": "sha256-ThdbJ50K04xfddNzksxwl7bOfVjrpkJ/KzxFriW3dgk=",
+    "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
+    "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
+    "media/design-first/nutrition.webp": "sha256-u7ykjDpFUgU96fxa/UgVsZIx+NSlv5j8L+mJVDNk2Lw=",
+    "media/design-first/recovery.webp": "sha256-Tz0+5FkNvd10wMOZvxpwrx5eNejR0eBC2wy12d6ilHg=",
+    "media/design-first/training-female.webp": "sha256-FyP9Hy1S7vPsgAGqP5sUJHOvUpnudL10Jm4T2tlfkoQ=",
+    "media/design-first/training-male.webp": "sha256-9I2ZOV/O9lMG7ouTqWqw4E+nXV94HtV3mazaKoxf5Dc=",
+    "media/hero/cockpit.webp": "sha256-cq9MAv05Q9y6GYS5pNXqwMsnbfxy3L4oV0QLQSlvvCk=",
+    "media/hero/food.webp": "sha256-pqc/4NJljaZ8X+RJVjvO8H24mjYedXbFlNi/g5AB/Zk=",
+    "media/hero/head-to-toe-male.webp": "sha256-sAMzLOuzALZWZ9pf6VTnsk/m6Qh89SYiXp7zXkMpxBA=",
+    "media/hero/head-to-toe-neutral.webp": "sha256-iAMpytxtVVnimoMnfC3S3FK35VmK/6sry/F6FY14DBs=",
+    "media/hero/head-to-toe.webp": "sha256-vZb3pwWBk90jwLI8wm/6qBedb+ULuaSeIl2WuY4r/ns=",
+    "media/hero/recovery.webp": "sha256-CkUNPJHb1lqP4dz/G+oxRpHyTpybVEMnE/ar54gv33k=",
+    "media/hero/training-male.webp": "sha256-Rq5oeWow5rzR16h3pOUMf1eTeajoK1C1LdWV/Q/48lk=",
+    "media/hero/training-neutral.webp": "sha256-a0q0nhAZHbGRNnSdPf1nugpGU6J8ivQPzdolVq76gXE=",
+    "media/hero/training.webp": "sha256-ds1fmcKdE1xBT9s2Tw82LSB686432Qfb7EXy9nFZHx4=",
+    "media/poses/bp.webp": "sha256-wPktwdeHSVz0eJLMdPUgfFruWItHHk5CVvZHXzJKUQ8=",
+    "media/poses/lu.webp": "sha256-KZ3mLIPIrJzcQ1s63yzhf+JEYNyDpJPVaKVNHBDD5O0=",
+    "media/poses/oh.webp": "sha256-oc3XClpmwiaj8Tw2aYQj8OTuM6lp1CIlJ+Xrw65ARUw=",
+    "media/poses/row.webp": "sha256-yzyLYzjFGtEfsrhl/nE0n6C1fN5X4RDvWazoYYWP7Js=",
+    "media/poses/sq.webp": "sha256-p7bEvnDGs2zM/demkWp5oIHg2YWY/yU/C2cfh+O3HWU=",
+    "media/premium/food-studio.webp": "sha256-0p3PWyQeSCrGhcmErHS5hJuAUf5VHxlNUJda0499H1A=",
+    "media/premium/goal.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
+    "media/premium/recovery.webp": "sha256-Tz0+5FkNvd10wMOZvxpwrx5eNejR0eBC2wy12d6ilHg=",
+    "media/premium/training-female.webp": "sha256-FyP9Hy1S7vPsgAGqP5sUJHOvUpnudL10Jm4T2tlfkoQ=",
+    "media/premium/training-male.webp": "sha256-9I2ZOV/O9lMG7ouTqWqw4E+nXV94HtV3mazaKoxf5Dc=",
+    "media/scenes/nutrition.webp": "sha256-fJmQJtEtYN+ZhBfH1Daze52lJnkdFejdC3vpIP+IpAc=",
+    "media/scenes/path.webp": "sha256-XWVwV7GlYAsUnRUDMlapywjzN/Cj/0cYhI1vA3A8/Jg=",
+    "media/scenes/recovery.webp": "sha256-TyyTZ/lvx9WaIBKX6T7fHdxbpa72Oq/BAciNEXcrZkU=",
+    "media/scenes/strength.webp": "sha256-zJu6ZlOk/M2MEh7C1fObBNkcgKadsj5HASASN+KnKII=",
+    "nutrition/allergen-matrix.json": "sha256-OSJRunPtp//UPWf0SaMdJTx9FHF1DhJQD7OjRbuxgwM=",
+    "nutrition/engine.js": "sha256-fToDDgYG66mkEbK19bqwHv3KxeWPxS8xlNJreOA2Q/4=",
+    "nutrition/experience.js": "sha256-Job6VtZpHGCCipPzcS2/ik+a9NHTIfXdRqbj7xs2tC0=",
+    "nutrition/foods.json": "sha256-xvWoC57LVTquHvItdJSNsjCjU7+xuuQ42/hlx4uXol8=",
+    "nutrition/goal-view.js": "sha256-nEvOVATnH9273IYdKvTIYlFkFGRqIPzGDzPdl1IHoz0=",
+    "nutrition/goal.css": "sha256-b9sYnKabVRetkdVjyQb2W2+DZTm6h6hDPgVdv28ryVk=",
+    "nutrition/goal.js": "sha256-1P6Q/LI9+g8Gak/InvAsJ4Z49ym24U8wqN79rsjetyw=",
+    "nutrition/recipes.json": "sha256-ZTJkQ42fLF9d1dKyT5dvtEKztD3IcAxONj617O5Irjc=",
+    "nutrition/recipes/R001.webp": "sha256-R4boxkwYn1IGos5UP22p467cV437iMx8lHTxUdA8Ilc=",
+    "nutrition/recipes/R002.webp": "sha256-dkGOV1qkfx4zCm6hK5twXVI5PCvYIGtXIJ0prOBd0bs=",
+    "nutrition/recipes/R003.webp": "sha256-uVXWAybufr9MjMr4Ts/Ztf3MjpX3yl/LjLCqX6CkonM=",
+    "nutrition/recipes/R004.webp": "sha256-jHp2zjbZ5oG6lhoGGVxx6dXUYfmwhLU8fBDx5S+NA2k=",
+    "nutrition/recipes/R005.webp": "sha256-KbpuziKI4Gk7vGGRu2epI07AfMPTnLtb4/YvAMbIXsI=",
+    "nutrition/recipes/R006.webp": "sha256-11w0BQNQEBDSSrQIkQCq2ZMQrMtNzyhGcLnECGjqKKk=",
+    "nutrition/recipes/R007.webp": "sha256-f+wPq0b79BTDHKNm9reDUWqb9HGrzIwyzaQOxbqNLCs=",
+    "nutrition/recipes/R008.webp": "sha256-URi7oe0t8tXOqAZg2CEnQxk8hyBcqvRFKTt1P4d1g7A=",
+    "nutrition/recipes/R009.webp": "sha256-jcqka1l1p9aktVd8MvMOSmdKHctlWK+dkPVi2Oe0PMA=",
+    "nutrition/recipes/R010.webp": "sha256-vk1oe6dZWa52gkH9tvPXi0HJlZ/+NwV13+m2LIjwtB0=",
+    "nutrition/recipes/R011.webp": "sha256-7/cFEs6hsV/dRzM0M8uDwrwoONMFLpcilmdzZKbYjNc=",
+    "nutrition/recipes/R012.webp": "sha256-hFK9WBDdypkwN3Zid/pd2z0IWpTKOL4eHdbEM2yvHPM=",
+    "nutrition/recipes/R013.webp": "sha256-lM62XjrC+7A83s8j14GMZ7fKEy0IsVEDDzD12vEbR3M=",
+    "nutrition/recipes/R014.webp": "sha256-uICfNZJtP1hNhLCip6xpF8M8KoZUNUFonyIjgVNyVqM=",
+    "nutrition/recipes/R015.webp": "sha256-u7ykjDpFUgU96fxa/UgVsZIx+NSlv5j8L+mJVDNk2Lw=",
+    "nutrition/recipes/R016.webp": "sha256-NbBz4A0dusqAxO/rJDtWtvC4KRhr7oo11rmlxobGmps=",
+    "nutrition/recipes/R017.webp": "sha256-UI2BaP/r80yUI4vkenp4gVqTYSAJ1pJOh613GFUqvM8=",
+    "nutrition/recipes/R018.webp": "sha256-IVJSDXRwtd/Kw+ZoFAlyS4NzUY71tFEropa/n9J1CaE=",
+    "nutrition/recipes/R019.webp": "sha256-JGJ32F7y8cK/4vId3BJTw+3vdlm4GkDusp9hMV30B0w=",
+    "nutrition/recipes/R020.webp": "sha256-okjJlO8lzbq0I4zueI5qtANV3HZz1WJRvfNpQXbwAnY=",
+    "nutrition/recipes/R021.webp": "sha256-gaE9Ol/40T4q9PBU1vUZayrCwdnUi0quf7IucjqoZAY=",
+    "nutrition/recipes/R022.webp": "sha256-drdixFuH4PeFl+B0COyF2oxcw315+ihEo7VO5lZDRII=",
+    "nutrition/recipes/R023.webp": "sha256-3Db7Wzm4rGfmeupwVwU8cY97tpN2S31l+eT7804Y2gc=",
+    "nutrition/recipes/R024.webp": "sha256-PuFAkXgTkVVPqJS/NybqV/LsY1jwnHUzrWkcq14ppCY=",
+    "nutrition/recipes/R025.webp": "sha256-RXENx3yi0j83B5bSLSpwigWLnpOGF7xesXWrgjonAy0=",
+    "nutrition/recipes/R026.webp": "sha256-QfNXhZ7uZaOHG+RPEx+12qe0z0USd0eYbbNDxR6zV+g=",
+    "nutrition/recipes/R027.webp": "sha256-fqJ25ZQ+5687enM5UNfLop5zkr8h79t2jsWAaTwSklE=",
+    "nutrition/recipes/R028.webp": "sha256-NOPkJSA2Qj4d/TD9z1WSu3oMCBV+72ZUIx9+arcsES8=",
+    "nutrition/recipes/R029.webp": "sha256-98cKsjdZiBSAXeMweBZhQh556xhPikOk8Y1RFNw9/nA=",
+    "nutrition/recipes/R030.webp": "sha256-jMrGD1eXjlwvqvc5sJmjVUD80KYxwLZPZ7E78rB5cCM=",
+    "nutrition/reference.css": "sha256-SWtQ43swVsXqHmWfk8IE03LeGEd+r5pqCZYJDoMZzGI=",
+    "nutrition/safety.js": "sha256-q0EF5MSQxEk3pJh6QcwU1EYCqOwDRpHaxAZ11yS7hIk=",
+    "personal-dashboard.js": "sha256-36U5TWQ3GOxJ+CFXDZXHyPLYcgabdZESqp8Q4oR5Ouc=",
+    "premium-ux.css": "sha256-3rEBlij5ARpnbcEnXi8oixmvrAJWSlEYhXuWWgxflRI=",
+    "premium/assets/1723fd1f2d52eef3.webp": "sha256-FyP9Hy1S7vPsgAGqP5sUJHOvUpnudL10Jm4T2tlfkoQ=",
+    "premium/assets/4f3d3ee4590dbddd.webp": "sha256-Tz0+5FkNvd10wMOZvxpwrx5eNejR0eBC2wy12d6ilHg=",
+    "premium/assets/ee4490060df6f623.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
+    "premium/assets/eeec3af1eca4899a.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
+    "premium/assets/f48d99395fcef653.webp": "sha256-9I2ZOV/O9lMG7ouTqWqw4E+nXV94HtV3mazaKoxf5Dc=",
+    "premium/diary-port.js": "sha256-7TdGwqFjWAR9qQ7Yyy9oQ7omZzYKCyQGXvJK2y3YTas=",
+    "premium/food-studio.css": "sha256-OhPIvNEqdVXLLhj5x48y+Nxzt/FHdcon99h26twaC2M=",
+    "premium/food-studio.html": "sha256-3yMTfzeZHmyFfUrL+/YglkvVeeRHydVCMRPZvLLr4m4=",
+    "premium/food-studio.js": "sha256-3+/9HvmYgWqs4Yk5iPTF0ZOMiHphky+mjuEqRquMAx4=",
+    "premium/identity.html": "sha256-/JCbnnuNvSGsuI1PnoVARAxc8G/NtMZGNbYDxxbb8x0=",
+    "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
+    "premium/recovery.html": "sha256-aUU9sF2/bwAYl/gdUM3UL+Zawl5h26suE6EnR9BMRtc=",
+    "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
+    "premium/studios.js": "sha256-QpSYIS73+DVbUIa2go+i1IS48QfOt10osy18nhxvoT4=",
+    "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
+    "unified-premium.css": "sha256-qbk8ur0n1LD6i6CkmckM2Zi8NQ9LDkxl+e7LfRpvNnw=",
+    "unified-premium.js": "sha256-tBdnZAR3IV9SrrpA+Gl1R3VCKlOo3P+rFZBGkCVBtA0="
+  }
+};
+
+const scope=self.registration.scope;
+const prefix='fitnesslab-release:'+scope+':';
+const cacheName=prefix+RELEASE.id;
+const root=new URL(scope);
+function asset(path){
+ const url=new URL(RELEASE.directory+path,scope);
+ if(!RELEASE.directory)url.searchParams.set('fitlab-build',RELEASE.id);
+ return url.href;
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(cacheName);
+ // addAll validates every integrity digest before its single cache transaction.
+ const requests=Object.entries(RELEASE.files).map(([path,integrity])=>
+  new Request(asset(path),{integrity,cache:'reload',redirect:'error'}));
+ await cache.addAll(requests);
+ // Open documents keep their original controller until all its clients close.
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys()){
+  if((key.startsWith(prefix)&&key!==cacheName)||key.startsWith('fitnesslab-experience-'+encodeURIComponent(root.pathname)+'-'))await caches.delete(key);
+ }
+})()));
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==root.origin||!url.pathname.startsWith(root.pathname))return;
+ const relative=url.pathname.slice(root.pathname.length);
+ const entry=request.mode==='navigate'&&(relative===''||relative==='index.html');
+ const qualified=RELEASE.directory?relative.startsWith(RELEASE.directory):url.searchParams.has('fitlab-build');
+ const path=entry?'index.html':qualified&&RELEASE.directory?relative.slice(RELEASE.directory.length):relative;
+ if(!entry&&!Object.hasOwn(RELEASE.files,path)){
+  if(relative.startsWith('releases/')||/^(media|premium|nutrition)\//.test(relative)||['script','style','manifest'].includes(request.destination))event.respondWith(Response.error());
+  return;
+ }
+ if(!entry&&!qualified){
+  event.respondWith(Response.redirect(asset(path)));
+  return;
+ }
+ if(!entry&&url.searchParams.has('fitlab-build')&&url.searchParams.get('fitlab-build')!==RELEASE.id){
+  event.respondWith(Response.error());return;
+ }
+ event.respondWith((async()=>{
+  const cache=await caches.open(cacheName),response=await cache.match(asset(path));
+  if(!response)return Response.error();
+  // Keep the entry document at its installed URL, including its tenant and storage namespace.
+  return entry?new Response(response.body,{headers:response.headers}):response;
+ })());
+});
