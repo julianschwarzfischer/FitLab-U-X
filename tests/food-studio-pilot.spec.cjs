@@ -240,3 +240,52 @@ test('Food Studio manages custom food, saved meals, recipes, prior day, targets 
  await page.keyboard.press('Escape');
  await expect(dialog).toHaveCount(0);
 });
+
+for(const width of [320,390]){
+ test('Food Studio keeps an independent booking separate from the retained portion at '+width+'px',async({page})=>{
+  await page.setViewportSize({width,height:width===320?568:844});
+  await page.goto('/?pilot=food-studio');
+  const studio=page.locator('fitlab-food-studio'),dialog=studio.getByRole('dialog');
+  const open=async(name)=>{
+   if(!await dialog.isVisible())await studio.getByRole('link',{name:/Lebensmittel suchen/}).click();
+   await dialog.getByRole('searchbox').fill(name);
+   await dialog.getByRole('button',{name,exact:true}).click();
+  };
+  const draft=()=>page.evaluate(()=>xp22ReadPortion());
+  const oats='Haferflocken, trocken';
+  await open(oats);
+  await dialog.getByLabel('Menge in Gramm').fill('137');
+  await dialog.getByRole('radio',{name:'Mittagessen'}).check();
+  await dialog.locator('summary').click();
+  await dialog.getByLabel('Protein',{exact:true}).fill('14');
+  await dialog.getByLabel('Name',{exact:true}).fill('Meine Haferflocken');
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button',{name:'Zurück',exact:true}).click();
+  await dialog.getByRole('button',{name:'Entwurf beibehalten'}).click();
+  const retained=await draft();
+  await open(oats);
+  await expect(dialog.getByLabel('Menge in Gramm')).toHaveValue('137');
+  await expect(dialog.getByRole('radio',{name:'Mittagessen'})).toBeChecked();
+  await dialog.getByRole('button',{name:'Zurück',exact:true}).click();
+  await dialog.getByRole('button',{name:'Entwurf beibehalten'}).click();
+  await open('Banane');
+  await dialog.getByLabel('Menge in Gramm').fill('82');
+  expect(await draft()).toEqual(retained);
+  await dialog.getByRole('button',{name:'Eintragen',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await draft()).toEqual(retained);
+  await open(oats);
+  await expect(dialog.getByLabel('Menge in Gramm')).toHaveValue('137');
+  await expect(dialog.getByRole('radio',{name:'Mittagessen'})).toBeChecked();
+  await expect(dialog.getByRole('heading',{name:'Meine Haferflocken'})).toBeVisible();
+  await dialog.locator('summary').click();
+  await expect(dialog.getByLabel('Protein',{exact:true})).toHaveValue('14');
+  await expect(dialog.getByRole('checkbox')).toBeChecked();
+  await dialog.getByRole('button',{name:'Eintragen',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(async()=>(await xpIDBRead()).log[dateKey()])).toMatchObject([
+   {n:'Banane',g:82},{n:'Meine Haferflocken',g:137,meal:'Mittagessen',p:14}
+  ]);
+  expect(await draft()).toBeNull();
+ });
+}

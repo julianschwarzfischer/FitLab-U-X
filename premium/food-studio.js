@@ -97,6 +97,11 @@ window.fitLabFoodStudio=(()=>{
   }
   function entry(product,meal,edit,resume){
    stopCamera();
+   const dateAtOpen=date;
+   // Compare the selected source product, never the editable name or portion.
+   const identity=food=>food&&JSON.stringify([food.n,food.source||'Eigene Angabe',food.brand||'',food.k,food.p,food.c,food.f,food.fiber??null,food.yieldGrams??null]);
+   if(!edit&&!resume)resume=port.read(dateAtOpen).drafts.find(d=>identity(d.food||null)===identity(product||null));
+   const draftKey=edit?null:resume?(resume.draftKey||'legacy'):crypto.randomUUID();
    const row=product||{},manual=!product;
    const original=edit?structuredClone(row):null;
    const fields=[['k','kcal'],['p','Protein'],['c','Kohlenhydrate'],['f','Fett'],['fiber','Ballaststoffe (optional)']];
@@ -151,7 +156,7 @@ window.fitLabFoodStudio=(()=>{
    };
    choicesPanel.onclick=async event=>{
     const choice=event.target.dataset.action;
-    if(choice==='discard')await port.command('draft.discard',{date});
+    if(choice==='discard')await port.command('draft.discard',{date:dateAtOpen,draftKey});
     if(choice==='keep'||choice==='discard')dialog.goBack();
     if(choice==='continue'){choicesPanel.hidden=true;form.hidden=false;back.focus();}
    };
@@ -164,7 +169,7 @@ window.fitLabFoodStudio=(()=>{
      const available=g.validity.valid && field.value!=='' && field.validity.valid;
      output.textContent=available?fmt(field.valueAsNumber*g.valueAsNumber/100)+(key==='k'?' kcal':' g'):'–';
     }
-    if(remember&&!edit){hasDraft=!!form.elements.n.value;void port.command('draft.store',{date,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
+    if(remember&&!edit){hasDraft=true;void port.command('draft.store',{date:dateAtOpen,draftKey,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
      source:row.source||'Eigene Angabe',food:product,favorite:form.elements.favorite.checked});}
 
    };
@@ -184,12 +189,11 @@ window.fitLabFoodStudio=(()=>{
     const values={n:form.elements.n.value.trim(),g:form.elements.g.valueAsNumber,meal:form.elements.meal.value,source:row.source||'Eigene Angabe'};
     for(const [key] of fields)values[key]=form.elements[key].value===''?null:form.elements[key].valueAsNumber;
     if(row.image&&/^https:\/\/images\.openfoodfacts\.org\//.test(row.image))values.image=row.image;
-    const dateAtOpen=date;
     if(form.dataset.pending)return;form.dataset.pending='true';
     submit.disabled=true;dialog.querySelector('[data-close]').disabled=true;
     const prevent=event=>event.preventDefault();dialog.addEventListener('cancel',prevent);
     try{
-     const result=await action('food.save',{date:dateAtOpen,row:values,edit:original?{date:dateAtOpen,id:original._fid,original}:null,favorite:form.elements.favorite.checked,product});
+     const result=await action('food.save',{date:dateAtOpen,draftKey,row:values,edit:original?{date:dateAtOpen,id:original._fid,original}:null,favorite:form.elements.favorite.checked,product});
      if(result.status==='ok'){dialog.close();$('[data-status]').textContent='Gespeichert.';update();}
     }finally{delete form.dataset.pending;dialog.removeEventListener('cancel',prevent);submit.disabled=false;dialog.querySelector('[data-close]').disabled=false;}
    };

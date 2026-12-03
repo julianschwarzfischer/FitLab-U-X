@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-2277ee8be479a10a6095",
+  "id": "4.0-6724e75c02f85ecbcbd3",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -11,7 +11,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-FjujoP/jP1oarva2HoqQaFuZNc3LWa17HApf1L9x2U0=",
+    "index.html": "sha256-NDrhlNe7vJVnBh5WkPM8kZ+voCA1w/4FxE44UYWAXnY=",
     "manifest.json": "sha256-JtxARKeNU4cpv2zr1dL9vi/gyBdkfnESa5HFxSIINyM=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -92,7 +92,7 @@ const RELEASE={
     "premium/diary-port.js": "sha256-7TdGwqFjWAR9qQ7Yyy9oQ7omZzYKCyQGXvJK2y3YTas=",
     "premium/food-studio.css": "sha256-ljJPS9QklvZlJBN4nIJnPBVOJEnYo7/wHy04dt4EDOM=",
     "premium/food-studio.html": "sha256-bDoNiZ1YOzhGjTNf6K1xjbO6M7jFhT5FvHwTAD7ny6w=",
-    "premium/food-studio.js": "sha256-3bgFDG5/DlRFKd1HfXuoqgA7sV0Vd4rrcTrW8xYArhg=",
+    "premium/food-studio.js": "sha256-LExyyOnnNOh1kpkLWZyDB/Sl1u56BKMWYDCGbZcOW6Q=",
     "premium/identity.html": "sha256-/JCbnnuNvSGsuI1PnoVARAxc8G/NtMZGNbYDxxbb8x0=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
     "premium/recovery.html": "sha256-aUU9sF2/bwAYl/gdUM3UL+Zawl5h26suE6EnR9BMRtc=",
