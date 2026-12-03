@@ -2823,3 +2823,53 @@ test('Immersive workout finish reflects confirmed data and opens the persisted h
  expect(saved.trainingHistory[0]).toMatchObject({minutes:23,type:draft.type,items:draft.items});
  expect(saved.trainingHistory[0].items.flatMap(item=>item.sets).filter(set=>set.done)).toMatchObject([{weight:12.5,reps:9}]);
 });
+
+test('Mobile training has one primary start and docked exercise controls',async({browser})=>{
+ const context=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+ try{
+  const page=await context.newPage();
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride',{insets:{bottom:34}});
+  await ready(page,'m',false);
+  await page.goto('/?bereich=training');
+  await expect(page.getByRole('heading',{name:/^Dein Training\.?$/})).toHaveCount(1);
+  const start=page.locator('#training :is([data-today-start],[data-plan-start]):visible');
+  await expect(start).toHaveCount(1);
+  const hit=locator=>locator.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  });
+  const nav=page.locator('body > .nav');
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
+  expect(await hit(start)).toBe(true);
+  expect((await start.boundingBox()).y+(await start.boundingBox()).height).toBeLessThan((await nav.boundingBox()).y);
+  await start.tap();
+  const card=page.locator('.workFocus:visible');
+  const controls=card.locator('.workSteps');
+  const next=controls.getByRole('button').last();
+  const docked=async()=>{
+   await expect.poll(async()=>Math.abs(await controls.evaluate(el=>el.getBoundingClientRect().bottom)-(await nav.boundingBox()).y)).toBeLessThan(2);
+   expect(await hit(next)).toBe(true);
+  };
+  await docked();
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await docked();
+  await page.evaluate(()=>scrollTo({top:550,behavior:'instant'}));
+  expect(await page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+  await docked();
+  const row=card.locator('.setline').last();
+  await row.evaluate(el=>el.scrollIntoView({block:'end',behavior:'instant'}));
+  expect(await row.evaluate(el=>el.getBoundingClientRect().bottom)).toBeLessThanOrEqual((await controls.boundingBox()).y);
+  const reps=row.getByRole('spinbutton').first();
+  expect(await hit(reps)).toBe(true);
+  await reps.tap();
+  await reps.fill('11');
+  expect(await hit(reps)).toBe(true);
+  const firstName=await card.locator('h3').first().textContent();
+  await next.tap();
+  await expect(card.locator('h3').first()).not.toHaveText(firstName);
+  await controls.getByRole('button').first().tap();
+  await expect(card.locator('h3').first()).toHaveText(firstName);
+  await expect(reps).toHaveValue('11');
+ }finally{await context.close()}
+});

@@ -185,3 +185,20 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
 #xpWorkoutDialog .workout-finish-title{font-size:34px;line-height:1;letter-spacing:-.05em;margin:9px 0}
 #xpWorkoutDialog:has(.workout-finish-title) #xpWorkoutDialogText{color:#cdd4c6}
 #xpWorkoutDialog:has(.workout-finish-title) [data-dismiss]{background:#a6b69b;color:#142015;border:0;border-radius:14px;min-height:50px}
+
+#training:has(#xpPremiumTraining[data-premium-entry]) > .xp12Hero,
+#training:has(#xpPremiumTraining[data-premium-entry] [data-plan-start]) #trainingout > [data-plan-start],
+#xpPremiumTraining[data-premium-entry] + #xpTrainingChoice[data-same-start] [data-today-start],
+#xpPremiumTraining[data-premium-entry] + #xpTrainingChoice[data-same-start] p:has(+ [data-today-start]),
+#xpPremiumTraining[data-premium-entry] + #xpTrainingChoice[data-same-start] h3:has(+ p + [data-today-start]){display:none}
+#xpPremiumTraining .plan-start{margin-bottom:14px}
+@media(max-width:600px){
+ #xpPremiumTraining .plan-hero{min-height:clamp(280px,48svh,480px)}
+ body[data-premium-area=workout] #trainingout .workSteps{
+  position:fixed;z-index:14;bottom:var(--app-nav-height,calc(70px + env(safe-area-inset-bottom)));
+  left:0;right:0;max-width:480px;margin:0 auto;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));
+  background:#20291e;border-top:1px solid #46543f
+ }
+ html:has(body[data-premium-area=workout]){scroll-padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
+ body[data-premium-area=workout] > main{padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
+}

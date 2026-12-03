@@ -1517,7 +1517,7 @@ function xpRenderTrainingChoice(){
  root.hidden=!brand.modules.training;
  root.innerHTML=`${gate.locked?'<p role="status">'+esc(gate.reason)+'</p>':''}<h3>${draft?'Dein offenes Training':showResult?result.label:today?'Heutiges Training':slot?'Nächste geplante Einheit':'Dein Wochenplan'}</h3>
  ${showResult&&!draft?`<p>${esc(titles[result.session.type])} · ${result.done}/${result.total} Sätze</p><button type="button" class="secondary xpFull" onclick="xpK1ShowResult()">Heutiges Ergebnis ansehen</button>`:''}
- ${draft?`<button class="xpFull" onclick="xpTrainingGo();$('trainingout').scrollIntoView({block:'start'})">${gate.locked?'Offene Einheit prüfen / abschließen':'Training fortsetzen'}</button>`:slot?`<p>${today?'Heute':'Nächste geplante Einheit'} · ${xpWeekdays[slot.day]} · ${esc(titles[slot.type])}</p><button class="xpFull" data-today-start onclick="beginAt(0,${slot.day})">${esc(xpPlanStartLabel(slot,today?'today':'next'))}</button>`:''}
+ ${draft?`<button class="xpFull" onclick="xpTrainingGo();$('trainingout').scrollIntoView({block:'start'})">${gate.locked?'Offene Einheit prüfen / abschließen':'Training fortsetzen'}</button>`:slot?`<p>${today?'Heute':'Nächste geplante Einheit'} · ${xpWeekdays[slot.day]} · ${esc(titles[slot.type])}</p><button class="xpFull" data-today-start="${slot.day}" onclick="beginAt(0,${slot.day})">${esc(xpPlanStartLabel(slot,today?'today':'next'))}</button>`:''}
  ${draft?'':`<button class="secondary xpFull" aria-expanded="${xpMuscleMode}" onclick="xp13SetMode('muscle')">Individuelles Training · Avatar</button>${history().length?`<button type="button" class="secondary xpFull" id="xp21HistoryLink" onclick="xpShowTrainingHistory()">Trainingshistorie öffnen</button>`:''}`}`;
 }
 function xpK1ShowResult(){
