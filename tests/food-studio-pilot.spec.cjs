@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-test('Food Studio original view proposes, writes, edits and removes a real diary entry',async({page})=>{
+test('Food Studio original view proposes, writes, edits and removes a real diary entry',async({page},testInfo)=>{
  await page.setViewportSize({width:390,height:844});
  await page.goto('/?pilot=food-studio');
  const studio=page.locator('fitlab-food-studio');
@@ -9,11 +9,34 @@ test('Food Studio original view proposes, writes, edits and removes a real diary
  await studio.getByRole('searchbox',{name:'Lebensmittel'}).fill('Haferflocken');
  await studio.getByRole('button',{name:'Haferflocken, trocken'}).click();
  const edit=studio.getByRole('dialog');
- await expect(edit.getByLabel('Menge in Gramm')).toHaveCSS('font-size','16px');
+ await expect(edit.getByRole('heading',{name:'Haferflocken, trocken'})).toBeVisible();
+ const grams=edit.getByLabel('Menge in Gramm');
+ const minus=edit.getByRole('button',{name:'−10 g',exact:true});
+ const plus=edit.getByRole('button',{name:'+10 g',exact:true});
+ const [left,center,right]=await Promise.all([minus,grams,plus].map(control=>control.boundingBox()));
+ expect(left.x+left.width).toBeLessThanOrEqual(center.x);
+ expect(center.x+center.width).toBeLessThanOrEqual(right.x);
  await edit.getByRole('button',{name:'50 g',exact:true}).click();
+ await plus.click();
+ await expect(edit.locator('[data-value=k]')).toHaveText('222 kcal');
+ await minus.click();
+ await expect(edit.locator('[data-value]')).toHaveText(['185 kcal','6,5 g','29,5 g','3,5 g']);
+ await edit.getByRole('radio',{name:'Mittagessen'}).check();
+ await expect.poll(()=>page.evaluate(()=>xp22ReadPortion()?.fields.grams)).toBe('50');
+ await page.reload();
+ await expect(grams).toHaveValue('50');
+ await expect(edit.getByRole('radio',{name:'Mittagessen'})).toBeChecked();
+ await expect(edit.locator('[data-value=k]')).toHaveText('185 kcal');
+ await edit.locator('summary').click();
+ await edit.getByLabel('Protein',{exact:true}).fill('14');
+ await edit.getByRole('checkbox').check();
+ await edit.locator('summary').click();
+ await expect(edit.locator('[data-value=p]')).toHaveText('7 g');
+ await page.screenshot({path:testInfo.outputPath('portionsdialog.jpg'),animations:'disabled'});
  await edit.getByRole('button',{name:'Eintragen',exact:true}).click();
  const data=()=>page.evaluate(async()=>({date:dateKey(),record:await xpIDBRead()}));
  await expect.poll(async()=>{const {date,record}=await data();return record.log[date]?.[0]?.g;}).toBe(50);
+ expect((await data()).record.favorites.some(food=>food.n==='Haferflocken, trocken' && food.p===14)).toBe(true);
  await studio.getByRole('button',{name:'Bearbeiten'}).click();
  await edit.getByLabel('Menge in Gramm').fill('70');
  await edit.getByRole('button',{name:'Änderung speichern'}).click();

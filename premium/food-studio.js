@@ -86,16 +86,37 @@ window.fitLabFoodStudio=(()=>{
    const original=edit?structuredClone(row):null;
    const fields=[['k','kcal'],['p','Protein'],['c','Kohlenhydrate'],['f','Fett'],['fiber','Ballaststoffe (optional)']];
    const choices=row.yieldGrams?[['¼ Rezept',row.yieldGrams/4],['½ Rezept',row.yieldGrams/2],['Ganzes Rezept',row.yieldGrams]]:[...([25,50,100,150].map(g=>[g+' g',g])),...(row.servingGrams?[['Portion',row.servingGrams]]:[]),...(row.packGrams?[['Packung',row.packGrams]]:[])];
-   const dialog=sheet(edit?'Eintrag bearbeiten':'Lebensmittel erfassen',`<form><label>Name<input name="n" required maxlength="500" value="${escape(row.n)}"></label>
-    <label>Menge in Gramm<input name="g" type="number" inputmode="decimal" min="0.01" max="10000" step="any" required value="${row.g??row.yieldGrams??100}"></label>
-    <div class="amount-steps"><button type="button" data-step="-10">−10 g</button><button type="button" data-step="10">+10 g</button></div><div class="chips">${choices.map(([label,value])=>`<button type="button" data-grams="${value}">${label}</button>`).join('')}</div>
+   const purpose=edit?'Eintrag bearbeiten':'Lebensmittel erfassen';
+   const dialog=sheet(purpose,`<form>
+    <div class="portion-stepper">
+     <button type="button" data-step="-10" aria-label="−10 g">−</button>
+     <label><input name="g" aria-label="Menge in Gramm" type="number" inputmode="decimal" min="0.01" max="10000" step="any" required value="${row.g??row.yieldGrams??100}"> g</label>
+     <button type="button" data-step="10" aria-label="+10 g">+</button>
+    </div>
+    <div class="chips">${choices.map(([label,value])=>`<button type="button" data-grams="${value}">${label}</button>`).join('')}</div>
+    <div class="portion-values" aria-label="Nährwerte der Portion" aria-live="polite">
+     <strong data-value="k"></strong>
+     <dl>${fields.slice(1,4).map(([key,label])=>`<div><dt>${label}</dt><dd data-value="${key}"></dd></div>`).join('')}</dl>
+    </div>
     <fieldset class="meal-choice"><legend>Mahlzeit</legend>${model.meals.map(name=>`<label><input type="radio" name="meal" value="${escape(name)}" ${name===(meal||row.meal||model.meals[0])?'checked':''}><span>${escape(name)}</span></label>`).join('')}</fieldset>
-    <details ${manual?'open':''}><summary>Nährwerte je 100 g <span>＋</span></summary>
-    ${fields.map(([key,label])=>`<label>${label}<input name="${key}" type="number" min="0" step="any" inputmode="decimal" ${key==='fiber'?'':'required'} value="${row[key]??''}"></label>`).join('')}</details>
-    <label><input type="checkbox" name="favorite">Als eigenes Lebensmittel speichern</label>
-    <small>${escape(row.source||'Eigene Angabe')}</small><p class="preview"></p>
+    <details class="portion-options" ${manual?'open':''}><summary>Lebensmittel anpassen</summary>
+     <label>Name<input name="n" required maxlength="500" value="${escape(row.n)}"></label>
+     <fieldset><legend>Nährwerte je 100 g</legend>
+     ${fields.map(([key,label])=>`<label>${label}<input name="${key}" type="number" min="0" step="any" inputmode="decimal" ${key==='fiber'?'':'required'} value="${row[key]??''}"></label>`).join('')}</fieldset>
+     <label><input type="checkbox" name="favorite">Als eigenes Lebensmittel speichern</label>
+     <small>${escape(row.source||'Eigene Angabe')}</small>
+    </details>
     <button type="submit" class="primary">${edit?'Änderung speichern':'Eintragen'}</button></form>`);
+   dialog.classList.add('portion-sheet');
+   const title=dialog.querySelector('h2'),caption=dialog.querySelector('.eyebrow');
+   caption.textContent=purpose;
+   caption.id='portion-purpose';
+   dialog.setAttribute('aria-labelledby','portion-purpose studio-sheet-title');
    const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]');
+   form.addEventListener('invalid',event=>{
+    const options=event.target.closest('details');
+    if(options)options.open=true;
+   },true);
    const fieldsByName={n:'foodname',g:'grams',meal:'meal',k:'fk',p:'fp',c:'fc',f:'ff',fiber:'fiber14'};
    if(resume){
     for(const [name,key] of Object.entries(fieldsByName)){if(typeof resume.fields[key]==='string')form.elements[name].value=resume.fields[key];}
@@ -103,9 +124,14 @@ window.fitLabFoodStudio=(()=>{
     status('Ungespeicherte Portion wiederhergestellt.');
    }
    const preview=(remember=false)=>{
-    const {k,g}=form.elements;
+    const {g}=form.elements;
     form.querySelectorAll('[data-grams]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.grams)===g.valueAsNumber)));
-    form.querySelector('.preview').textContent=k.value&&g.value?'Deine Portion · '+fmt(k.valueAsNumber*g.valueAsNumber/100)+' kcal':'';
+    title.textContent=form.elements.n.value.trim()||'Eigenes Lebensmittel';
+    for(const output of form.querySelectorAll('[data-value]')){
+     const key=output.dataset.value,field=form.elements[key];
+     const available=g.validity.valid && field.value!=='' && field.validity.valid;
+     output.textContent=available?fmt(field.valueAsNumber*g.valueAsNumber/100)+(key==='k'?' kcal':' g'):'–';
+    }
     if(remember&&!edit)void port.command('draft.store',{date,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
      source:row.source||'Eigene Angabe',food:product,favorite:form.elements.favorite.checked});
 

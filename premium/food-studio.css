@@ -63,3 +63,22 @@ dialog::backdrop{background:#0b130e66}
 .meal-choice input:checked+span{background:#c2d3ac;color:#182219}
 .meal-choice input:focus-visible+span{outline:2px solid white}
 .meal-options{border:0;padding:6px 0 0}.meal-options summary{font-size:12px;color:#c2cdb9;min-height:44px}
+
+.portion-sheet h2{font:500 clamp(26px,7vw,34px)/1.08 Georgia,serif;letter-spacing:-.025em;overflow-wrap:anywhere}
+.portion-stepper{display:flex;align-items:center;justify-content:center;gap:12px;margin:16px 0 8px}
+.portion-stepper button{border-radius:50%;width:44px;background:transparent;font-size:22px}
+.portion-stepper label{display:flex;align-items:baseline;gap:3px;font-size:18px}
+.portion-sheet .portion-stepper input{width:5ch;padding:0;margin:0;text-align:center;background:transparent;border:0;border-bottom:1px solid #718069;border-radius:0;font-family:inherit;font-weight:500;font-size:32px;font-variant-numeric:tabular-nums;appearance:textfield}
+.portion-stepper input::-webkit-inner-spin-button{appearance:none}
+.portion-sheet .chips button,.portion-sheet .meal-choice span{border-radius:24px;font-size:13px}
+.portion-values{margin:16px 0;padding:14px 0;border-block:1px solid #71806970}
+.portion-values strong{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums}
+.portion-values dl{display:flex;justify-content:space-between;gap:5px;margin:8px 0 0}
+.portion-values dt,.portion-sheet legend{font-size:12px;color:#c7cdbf}
+.portion-values dd{margin:2px 0 0;font-weight:600}
+.portion-options{padding:0}
+.portion-options summary{align-items:center;min-height:44px;color:#c7cdbf;font-weight:500}
+.portion-options summary::after{content:'＋'}
+.portion-options[open] summary::after{content:'−'}
+.portion-options fieldset{margin:0;padding:0;border:0}
+.portion-options label{display:block}
