@@ -202,3 +202,17 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
  html:has(body[data-premium-area=workout]){scroll-padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
  body[data-premium-area=workout] > main{padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
 }
+
+#studioChrome[hidden]{display:none!important}
+#studioChrome{position:relative;z-index:40;background:#182119;color:#f5f4ed;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));font:600 14px/1.2 system-ui,sans-serif}
+#studioChrome button{width:auto;margin:0;padding:0 12px;min-height:44px;background:transparent;border:0;color:inherit;font:inherit;box-shadow:none}
+#studioChrome nav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#182119fa;border-top:1px solid #53634d;padding:4px max(6px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+#studioChrome nav button{min-width:0;padding:3px 1px;font-size:12px;border-radius:12px}
+#studioChrome nav svg{display:block;width:19px;height:19px;margin:0 auto 2px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#studioChrome[data-keyboard] nav{visibility:hidden}
+#studioChrome button:focus-visible{outline:2px solid #dfeccd;outline-offset:-2px}
+#studioChrome [aria-current=page]{background:#384935;color:white}
+body[data-studio-nav]>.nav,body[data-studio-nav] #xpBack button{display:none!important}
+body[data-studio-nav]{--app-nav-height:var(--studio-dock-height,64px);padding-bottom:var(--studio-dock-height,64px)}
+body[data-training-landing] #trainingout{display:none!important}
+body[data-training-landing] #training #xpTrainingChoice,body[data-training-landing] #training #xpPremiumTraining{display:block!important}

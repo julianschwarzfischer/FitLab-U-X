@@ -96,3 +96,5 @@ dialog::backdrop{background:#0b130e66}
 .task summary::after{content:'＋'}
 .task[open] summary::after{content:'−'}
 .task[open] summary{margin-bottom:8px}
+
+:host([data-shared-nav]) .bottom{display:none}

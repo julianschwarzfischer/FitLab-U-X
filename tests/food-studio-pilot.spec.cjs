@@ -52,7 +52,7 @@ test('Food Studio original view proposes, writes, edits and removes a real diary
  await expect(studio.locator('.day small')).not.toHaveText(date);
  await studio.getByRole('link',{name:'Folgetag'}).click();
  await expect(studio.locator('.day strong')).toHaveText('Heute');
- await studio.getByRole('link',{name:/Training/}).click();
+ await page.getByRole('navigation',{name:'Studionavigation'}).getByRole('button',{name:'Training',exact:true}).click();
  await expect(studio).toHaveCount(0);
  await page.evaluate(()=>tab('nutrition'));
  await expect(studio).toHaveCount(1);

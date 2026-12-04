@@ -43,6 +43,19 @@
   const $=id=>root.getElementById(id);
   let protection=api.preferences(),profile=engine.defaults(protection.selection??{}),saving=false;
   let recipes=[],recommendations=[],active=0,view='personal',busy=false,booked=false;
+  let preferencesChanged=false,atDetail=false;
+  $('preferences').addEventListener('input',()=>{preferencesChanged=true;});
+  host.hasUnsavedChanges=()=>preferencesChanged;
+  host.navigationBusy=()=>busy||saving;
+  host.backWithinView=()=>{
+   if($('preferences').open){$('preferences').open=false;return true;}
+   const section=$('catalog')?.querySelector('details[open]');
+   if(view==='all'&&section){section.open=false;section.querySelector('summary').focus();return true;}
+   if(view==='all'){view='personal';render();window.scrollTo(0,0);return true;}
+   if(atDetail){atDetail=false;window.scrollTo(0,0);return true;}
+   return false;
+  };
+  if(document.getElementById('studioChrome'))root.querySelector('.foot [data-action=back]').remove();
   const gate=recipe=>safety.recipeGate(recipe,protection);
   function refresh(force=false){
    const latest=api.preferences();
@@ -188,6 +201,7 @@
    if(action==='personal'||action==='all'){view=action;render();return;}
    if(action==='profile'){$('preferences').open=true;$('preferences').scrollIntoView({behavior:'instant'});return;}
    if(action==='detail'){
+    atDetail=true;
     if(value!==undefined&&active!==Number(value)){active=Number(value);scrollToRecipe();displayCurrent(api.model(meal));}
     const detail=$('recipe-detail');detail.tabIndex=-1;detail.focus({preventScroll:true});detail.scrollIntoView({behavior:'instant'});return;
    }
@@ -229,6 +243,7 @@
    form.querySelector('button').disabled=true;
    try{
     const saved=await api.store(selection,protection.revision);
+    if(saved)preferencesChanged=false;
     refresh(saved);
     $('preferences').querySelector('output').textContent=saved
      ?(protection.status==='confirmed'?'Gespeichert.':'Ungeklärte Angaben gespeichert. Empfehlungen und Buchung bleiben gesperrt.')

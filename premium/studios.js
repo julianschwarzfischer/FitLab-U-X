@@ -23,13 +23,25 @@ window.fitLabStudios=(()=>{
     if(version!==revision)return;
     root.innerHTML=template;
     const $=selector=>root.querySelector(selector);
+    if(document.getElementById('studioChrome')){
+     const localBack=$('[data-back]');localBack.hidden=true;localBack.style.display='none';
+     root.querySelector('nav.nav')?.remove();
+    }
     const notify=(message,id='#status')=>{const status=$(id);if(status)status.textContent=message;};
     $('[data-back]').onclick=()=>{close();back(route);previous?.focus({preventScroll:true});};
-    root.addEventListener('keydown',event=>{if(event.key==='Escape'&&route!=='identity')$('[data-back]').click();});
+    root.addEventListener('keydown',event=>{if(event.key==='Escape'&&route!=='identity')(document.querySelector('#studioChrome:not([hidden]) .studio-back')||$('[data-back]')).click();});
+    let dirty=false,working=false;
+    const owner=host;
+    owner.hasUnsavedChanges=()=>dirty;
+    owner.navigationBusy=()=>working;
+    if(['identity','vault','recovery'].includes(route)){
+     root.addEventListener('input',()=>{dirty=true;});
+     if(route==='recovery')root.addEventListener('click',event=>{if(event.target.closest('#energy button,#sore button'))dirty=true;});
+    }
     const heading=$('h1');heading.tabIndex=-1;heading.focus({preventScroll:true});
     async function run(button,command,id='#status'){
-     button.disabled=true;
-     try{notify(await command(),id);}catch(error){notify(error.message,id);}finally{button.disabled=false;}
+     button.disabled=true;working=true;
+     try{notify(await command(),id);dirty=false;}catch(error){notify(error.message,id);}finally{button.disabled=false;working=false;}
     }
     if(route==='vault'){
      const file=$('#file'),confirm=$('#confirm'),restore=$('#restore');
@@ -48,8 +60,8 @@ window.fitLabStudios=(()=>{
      restore.onclick=async()=>{
       if(!selected||!confirm.checked)return;
       const staged=selected;selected=null;confirm.checked=false;confirm.disabled=true;file.disabled=true;
-      restore.disabled=true;
-      try{notify(await commands.restore(staged),'#restorestatus');}catch(error){notify(error.message,'#restorestatus');}finally{file.disabled=false;file.value='';}
+      restore.disabled=true;working=true;
+      try{notify(await commands.restore(staged),'#restorestatus');}catch(error){notify(error.message,'#restorestatus');}finally{file.disabled=false;file.value='';working=false;dirty=false;}
      };
     }else if(route==='settings'){
      const model=read('settings'),name=$('[data-name]');

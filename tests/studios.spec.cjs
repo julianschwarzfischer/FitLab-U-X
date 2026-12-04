@@ -39,7 +39,7 @@ test('Settings and Personal Identity bind original forms and preserve the White 
  await expect(view.locator('#status')).toHaveText('Profil gespeichert.');
  expect(await page.evaluate(async()=>[(await xpIDBRead()).p.sex,xpPrefs.avatar,brand.name])).toEqual(['m','f','FITNESS LAB']);
  expect(await page.evaluate(()=>fitStore161.getItem('fitlab-experience-brand-v1'))).toContain('Original retained');
- await view.getByRole('button',{name:/Zurück/}).click();
+ await page.locator('#studioChrome .studio-back').click();
  await expect(view.getByRole('heading',{name:/Settings Studio/})).toBeVisible();
  await page.goto('/?ansicht=klassisch');
  await page.evaluate(()=>tab('profile'));

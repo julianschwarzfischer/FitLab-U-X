@@ -2005,6 +2005,7 @@ test('Recipe world starts from Dashboard, synchronizes portions and files a deli
  await context.setOffline(true);
  const dashboard=page.locator('fitlab-personal-dashboard');
  await dashboard.locator('section.nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const nutrition=page.locator('fitlab-nutrition');
  await expect(nutrition.getByRole('heading',{name:'Deine Rezeptwelt.'})).toBeVisible();
  await expect(nutrition.getByRole('button',{name:'Für mich'})).toHaveAttribute('aria-pressed','true');
@@ -2045,6 +2046,7 @@ test('Recipe world persists allergies and leaves the full warning-marked catalog
  await ready(page,'f',false);
  await confirmNutrition(page);
  await page.locator('fitlab-personal-dashboard .nutrition .photo').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  let nutrition=page.locator('fitlab-nutrition');
  await nutrition.locator('#preferences > summary').click();
  await nutrition.locator('label:has(input[name=allergy][value=Milch])').click();
@@ -2056,6 +2058,7 @@ test('Recipe world persists allergies and leaves the full warning-marked catalog
  await expect(nutrition.getByRole('button',{name:'Ins Tagebuch übernehmen'})).toBeDisabled();
  await page.reload();
  await page.locator('fitlab-personal-dashboard .nutrition .photo').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  await nutrition.locator('#preferences > summary').click();
  await expect(nutrition.locator('input[name=allergy][value=Milch]')).toBeChecked();
 });
@@ -2068,6 +2071,7 @@ test('Recipe ranking uses the actual combined-goal targets and changes with the 
  const target=await page.evaluate(()=>({actual:xpNutritionModel().target,calculated:calc(state.p)}));
  expect(target.actual).toMatchObject({kcal:target.calculated.k,protein_g:target.calculated.protein,available_carbs_g:target.calculated.carbs,fat_g:target.calculated.fat});
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const nutrition=page.locator('fitlab-nutrition');
  await nutrition.locator('#meal').selectOption('mittag');
  await expect(nutrition.getByText('Fett reduzieren',{exact:true})).toBeVisible();
@@ -2081,6 +2085,7 @@ test('Recipe ranking uses the actual combined-goal targets and changes with the 
  await addMeal(page,'Synthetisches Tagesbudget',4000);
  await page.locator('.nav [data-tab=today]').click();
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  await nutrition.locator('#meal').selectOption('mittag');
  await expect(nutrition.getByText(/keine passende persönliche Empfehlung/)).toBeVisible();
  await expect(nutrition.getByText(/keine Empfehlung, eine Mahlzeit auszulassen/)).toBeVisible();
@@ -2110,6 +2115,7 @@ test('Intelligent Safety fails closed on damaged canonical and legacy protection
  await page.reload();
  const dash=page.locator('fitlab-personal-dashboard');
  await dash.locator('.nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const n=page.locator('fitlab-nutrition');
  await expect(n.getByText(/unvollständig oder nicht lesbar/).first()).toBeVisible();
  await n.getByRole('button',{name:'Alle Rezepte'}).click();
@@ -2164,6 +2170,7 @@ test('Intelligent Safety invalidates a pending recipe confirmation inside the ca
  await ready(page,'m',false);
  await confirmNutrition(page);
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const n=page.locator('fitlab-nutrition');
  await n.getByRole('button',{name:'Alle Rezepte'}).click();
  await n.locator('[data-id=R001] summary').click();
@@ -2205,13 +2212,15 @@ test('Intelligent Safety holds unknown exclusions and the remaining production d
  await ready(page,'m',false);
  await confirmNutrition(page,{allergy:['Milch']});
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const n=page.locator('fitlab-nutrition');
  await n.getByRole('button',{name:'Alle Rezepte'}).click();
  await expect(n.locator('[data-id=R001] summary')).toContainText('Enthält Milch');
  await expect(n.locator('[data-id=R002] summary')).toContainText('Produktprüfung erforderlich für Milch');
- await n.getByRole('button',{name:/Zurück zum Dashboard/}).click();
+ await page.getByRole('navigation',{name:'Studionavigation'}).getByRole('button',{name:'Story'}).click();
  await confirmNutrition(page);
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  await n.getByRole('button',{name:'Alle Rezepte'}).click();
  await expect(n.locator('#catalog-list summary')).toHaveCount(30);
  await expect(n.locator('[data-id=R003] summary')).toContainText('Fachliche Rezeptfreigabe offen');
@@ -2310,6 +2319,7 @@ test('Recipe Release shows actual recommendations and refreshes the budget after
  await page.evaluate(async()=>{state.p.goals=[0,2];await save();premiumDashboard()});
  await confirmNutrition(page,{diet:'Vegan'});
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const n=page.locator('fitlab-nutrition');
  await n.locator('#meal').selectOption('mittag');
  await expect(n.locator('.slide img').first()).toBeVisible();
@@ -2366,6 +2376,7 @@ test('Recipe Release shows the R017 notice in the catalog and confirmation befor
  await ready(page,'m',false);
  await confirmNutrition(page);
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const n=page.locator('fitlab-nutrition');
  await n.getByRole('button',{name:'Alle Rezepte'}).click();
  const card=n.locator('[data-id=R017]');
@@ -2403,6 +2414,7 @@ test('Central Safety agrees across the baseline plan, recipes, coach and trainin
  expect(held.recovery).toContain('1.260 geplante Minuten');
  expect(held.recoveryCard).toContain(held.recovery);
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  const nutrition=page.locator('fitlab-nutrition');
  await expect(nutrition.getByText(/keine passende persönliche Empfehlung/)).toBeVisible();
  await nutrition.getByRole('button',{name:'Alle Rezepte'}).click();
@@ -2506,6 +2518,7 @@ test('Unified Premium recipe rail responds to a native touch swipe and keeps the
   const page=await context.newPage();
   await ready(page,'m',false);await confirmNutrition(page);
   await page.locator('fitlab-personal-dashboard .nutrition .action').click();
+ await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
   const n=page.locator('fitlab-nutrition');
   await n.locator('#meal').selectOption('mittag');
   const track=n.locator('.slider');
@@ -2659,7 +2672,7 @@ test('Premium dashboard reflects saved cockpit selection and order after reload'
  await studio.getByLabel('Kalorien',{exact:true}).uncheck();
  await studio.getByLabel('Protein',{exact:true}).check();
  await studio.getByRole('button',{name:'Protein nach oben'}).click();
- await studio.getByRole('button',{name:'Zurück'}).click();
+ await page.locator('#studioChrome .studio-back').click();
  const labels=dashboard.locator('.tiles .tile > span');
  await expect(labels).toHaveText(['Training','Wasser','Protein','Coach']);
  await page.goto('/');
@@ -3005,5 +3018,59 @@ for(const width of [320,390]){
   await expect(dialog.getByRole('heading',{name:'Tagebuch verwalten'})).toBeVisible();
   await back();
   await expect(dialog).toHaveCount(0);
+ });
+}
+
+for(const width of [320,390]){
+ test('Unified studio dock, return paths and protected activities at '+width+'px',async({page},testInfo)=>{
+  await page.setViewportSize({width,height:width===320?568:844});
+  await ready(page,'m',false);
+  const dock=page.getByRole('navigation',{name:'Studionavigation'});
+  const story=page.locator('fitlab-personal-dashboard');
+  const kitchen=page.locator('fitlab-food-studio');
+  const recipes=page.locator('fitlab-nutrition');
+  const back=page.locator('#studioChrome .studio-back');
+  const go=name=>dock.getByRole('button',{name,exact:true}).click();
+  const shot=name=>page.screenshot({path:testInfo.outputPath(name+'-'+width+'.jpg'),animations:'disabled'});
+  await expect(story).toBeVisible();await expect(dock).toBeHidden();
+  await shot('story');
+  const enterKitchen=()=>story.getByRole('link',{name:'Deine Ernährung öffnen'}).click();
+  await enterKitchen();
+  await expect(kitchen).toBeVisible();
+  await expect(dock.getByRole('button')).toHaveCount(4);
+  await expect(kitchen.locator('.bottom')).toBeHidden();
+  await shot('kueche');
+  await kitchen.getByRole('link',{name:/Rezeptwelt/}).click();
+  await expect(recipes).toBeVisible();await expect(dock).toBeVisible();
+  await shot('rezeptwelt');
+  await go('Story');await enterKitchen();await expect(kitchen).toBeVisible();await expect(recipes).toHaveCount(0);
+  await kitchen.getByRole('link',{name:/Rezeptwelt/}).click();await back.click();await expect(kitchen).toBeVisible();
+  await kitchen.getByRole('link',{name:/Lebensmittel suchen/}).click();
+  const dialog=kitchen.getByRole('dialog');
+  await dialog.getByRole('searchbox').fill('Haferflocken');
+  await dialog.getByRole('button',{name:'Haferflocken, trocken'}).click();
+  await dialog.getByLabel('Menge in Gramm').fill('137');
+  await dialog.getByRole('button',{name:'Zurück',exact:true}).click();
+  await dialog.getByRole('button',{name:'Entwurf beibehalten'}).click();
+  await dialog.getByRole('button',{name:'Zurück',exact:true}).click();
+  await go('Erholung');await expect(page.locator('fitlab-studio[data-route=recovery]')).toBeVisible();
+  await shot('erholung');
+  await page.locator('fitlab-studio [data-route=coach]').click();
+  await back.click();await expect(page.locator('fitlab-studio[data-route=recovery]')).toBeVisible();
+  await go('Training');await shot('training');await page.locator('#xpPremiumTraining [data-plan-start]').click();
+  const workout=page.locator('#xpPremiumWorkout');await expect(workout).toBeVisible();
+  const row=page.locator('#trainingout .workFocus:visible .setline').first();
+  await row.getByRole('spinbutton').first().fill('9');await row.getByRole('button').click();
+  const snapshot=(await canonical(page)).trainingDraft;
+  await go('Ernährung');await shot('trainingsschutz');
+  await page.locator('#fitlab-confirmation [data-cancel]').click();await expect(workout).toBeVisible();
+  await go('Ernährung');await page.locator('#fitlab-confirmation [data-accept]').click();
+  await expect(kitchen).toBeVisible();expect(await page.evaluate(()=>xp22ReadPortion().fields.grams)).toBe('137');
+  expect((await canonical(page)).trainingDraft).toEqual(snapshot);
+  await go('Training');await expect(page.locator('#xpPremiumTraining')).toBeVisible();
+  await expect(workout).toBeHidden();await page.getByRole('button',{name:'Training fortsetzen',exact:true}).click();await expect(workout).toBeVisible();
+  expect((await canonical(page)).trainingDraft).toEqual(snapshot);
+  const next=page.locator('#trainingout .workFocus:visible .workSteps');
+  expect((await next.boundingBox()).y+(await next.boundingBox()).height).toBeLessThanOrEqual((await dock.boundingBox()).y+1);
  });
 }

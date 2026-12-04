@@ -8,6 +8,7 @@ window.fitLabFoodStudio=(()=>{
  let layout;
  function create(port,shell){
   const host=document.createElement('fitlab-food-studio'),root=host.attachShadow({mode:'open'});
+  host.toggleAttribute('data-shared-nav',!!document.getElementById('studioChrome'));
   const css=document.createElement('link');css.rel='stylesheet';css.href='premium/food-studio.css';root.append(css);
   let date=shell.date(),model,stopCamera=()=>{},ingredientDraft=[];
   const $=selector=>root.querySelector(selector);
