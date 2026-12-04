@@ -5,12 +5,63 @@ window.fitLabFoodStudio=(()=>{
  const fmt=value=>number.format(value);
  const escape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
  const buttons=(label,key)=>`<button type="button" data-action="${key}">${label}</button>`;
- let layout;
+ const bookingPattern=/^FITLAB (R[0-9]+) · (.+) · ([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i;
+ const booking=row=>bookingPattern.exec(row.source||'');
+ let layout,catalog;
+ function loadCatalog(){
+  const json=async name=>{const response=await fetch('nutrition/'+name+'.json');if(!response.ok)throw Error();return response.json();};
+  catalog??=Promise.all([json('recipes'),json('foods')]).then(([recipes,foods])=>{
+   const byId=new Map(foods.foods.map(food=>[food.id,food]));
+   return new Map(recipes.recipes.map(recipe=>[recipe.id,{name:recipe.name,ingredients:recipe.ingredients.map(i=>byId.get(i.food_id))}]));
+  }).catch(()=>{catalog=null;return new Map();});
+  return catalog;
+ }
+ function mealCard(items,meal,index,unchecked,catalog){
+  const groups=new Map(),dishes=new Map();
+  for(const item of items){
+   const match=booking(item);
+   if(match){const group=groups.get(match[3])||[];group.push(item);groups.set(match[3],group);}
+  }
+  for(const group of groups.values()){
+   const id=booking(group[0])[1],recipe=catalog.get(id);
+   if(!recipe||recipe.ingredients.length!==group.length)continue;
+   const pending=recipe.ingredients.slice();
+   if(group.every(row=>{
+    const [,recipeId,record]=booking(row);
+    const i=pending.findIndex(food=>food&&recipeId===id&&food.source+' '+food.source_record_id===record&&row.n===recipe.name+' · '+food.name);
+    if(i<0)return false;
+    pending.splice(i,1);return true;
+   }))group.forEach(row=>dishes.set(row,group));
+  }
+  const bad=items.some(row=>unchecked.includes(row._fid));
+  const sum=key=>fmt(items.reduce((total,row)=>total+row[key]*row.g/100,0));
+  const line=(row,name)=>`<div class="journal-row"><span>${escape(name)}${unchecked.includes(row._fid)?' · Ungeprüft':''}</span><small>${fmt(row.g)} g</small><button aria-label="Bearbeiten" data-edit="${escape(row._fid)}" title="Bearbeiten">✎</button><button aria-label="${escape(row.n)} löschen" data-delete="${escape(row._fid)}">×</button></div>`;
+  const content=items.map(row=>{
+   const group=dishes.get(row);
+   let title,inside;
+   if(group){
+    if(row!==group[0])return '';
+    title=catalog.get(booking(row)[1]).name;
+    inside=group.map(r=>line(r,r.n.slice(title.length+3))).join('');
+   }else if(row.source==='Eigenes Rezept'&&row.yieldGrams>0&&Array.isArray(row.ingredients)&&row.ingredients.length&&row.ingredients.every(i=>i&&typeof i.n==='string'&&Number.isFinite(i.g)&&i.g>0)){
+    title=row.n;
+    inside=row.ingredients.map(i=>`<div class="journal-row"><span>${escape(i.n)}</span><small>${fmt(i.g*row.g/row.yieldGrams)} g</small></div>`).join('')+line(row,'Gebuchte Portion');
+   }else return line(row,row.n);
+   return `<details class="journal-dish" data-disclosure="${escape(row._fid)}"><summary>${escape(title)}</summary>${inside}</details>`;
+  }).join('');
+  const paths=['M3 11h18a9 9 0 0 1-18 0ZM8 7l1-2m4 2 1-2m4 2 1-2','M5 3v6m3-6v6m3-6v6c0 3-6 3-6 0m3 3v9m10-18c-3 3-4 7-3 10h3m0-10v18','M3 17h18M5 15a7 7 0 0 1 14 0M12 6V4','M8 6c-5-3-7 6-3 12 2 3 4 2 7 1 3 1 5 2 7-1 4-6 2-15-3-12-2 1-4 2-8 0Zm4 1c0-3 2-5 5-5'];
+  const icon=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[index]||paths[0]}"/></svg>`;
+  return `<section class="meal"><div class="mealhead">${icon}<h3>${escape(meal)}</h3>${items.length?`<span class="journal-kcal">${bad?'Ungeprüft':sum('k')+' kcal'}</span>`:''}<a href="#search" data-meal="${index}" aria-label="${meal} hinzufügen">${items.length?'＋':'＋ Hinzufügen'}</a></div>
+  ${items.length&&!bad?`<p class="journal-macros">${sum('p')} g Protein · ${sum('c')} g KH · ${sum('f')} g Fett</p>`:''}${content}
+  <details class="meal-options" data-disclosure="options-${index}"><summary aria-label="Optionen für ${meal}" title="Optionen für ${meal}">···</summary><button type="button" data-copy="${index}">Vom Vortag</button>${items.length?`<button type="button" data-meal-save="${index}">Mahlzeit als Favorit speichern</button>`:''}</details></section>`;
+ }
+
  function create(port,shell){
   const host=document.createElement('fitlab-food-studio'),root=host.attachShadow({mode:'open'});
   host.toggleAttribute('data-shared-nav',!!document.getElementById('studioChrome'));
   const css=document.createElement('link');css.rel='stylesheet';css.href='premium/food-studio.css';root.append(css);
   let date=shell.date(),model,stopCamera=()=>{},ingredientDraft=[];
+  let recipes=new Map(),lastMeals;
   const $=selector=>root.querySelector(selector);
   const status=(message)=>{const area=$('dialog[open] [role=status]')||$('[data-status]');if(area)area.textContent=message;};
   function dial(element,used,goal){
@@ -41,7 +92,7 @@ window.fitLabFoodStudio=(()=>{
    $('[data-interpretation]').textContent=balance===null?(unchecked?'Ungeprüfte Tagebucheinträge. Bitte die markierten Mahlzeiten prüfen.':intake===null?'Mahlzeit erfassen, um die Aufnahme zu sehen.':'Keine Verbrauchsprognose für diesen Tag verfügbar.'):
     balance<0?'Gebuchte Aufnahme unter dem prognostizierten Tagesverbrauch.':balance>0?'Gebuchte Aufnahme über dem prognostizierten Tagesverbrauch.':'Gebuchte Aufnahme entspricht der Tagesprognose.';
    $('[data-goal]').textContent=target?fmt(target.k)+' kcal':'–';
-   $('.remaining b').textContent=target&&day.valid?fmt(target.k-used.k)+' kcal':'–';
+   $('.remaining b').textContent=target&&!unchecked?fmt(target.k-used.k)+' kcal':'–';
    $('[data-bookings]').textContent=unchecked?'Ungeprüft':day.rows?day.label:'Noch keine Aufnahme erfasst';
    root.querySelectorAll('.mini-meter').forEach((element,index)=>{
     const [key,goal]=[['p','protein'],['c','carbs'],['f','fat']][index];
@@ -54,13 +105,12 @@ window.fitLabFoodStudio=(()=>{
    hydration.querySelector('small').textContent='von '+(waterGoal/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l';
    $('.water .track i').style.width=Math.min(100,water/waterGoal*100)+'%';
    $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${unchecked?'Ballaststoffe ungeprüft':fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':''}`;
-   if(!root.activeElement?.closest('[data-meals]')){
-    $('[data-meals]').innerHTML=model.meals.map((meal,index)=>{
-     const items=rows.filter(item=>item.meal===meal);
-     return `<section class="meal"><div class="mealhead"><div><h3>${meal}</h3><small>${items.length?items.length+' Einträge':'Noch nichts erfasst'}</small></div><a href="#search" data-meal="${index}" aria-label="${meal} hinzufügen">+</a></div>
-     ${items.map(item=>`<div class="entry"><div><b>${escape(item.n)}</b><small>${model.uncheckedIds.includes(item._fid)?'Ungeprüft · ':''}${fmt(item.g)} g · ${fmt(item.k*item.g/100)} kcal</small><small>${escape(item.source||'Eigene Angabe')}</small></div><button type="button" data-edit="${escape(item._fid)}">Bearbeiten</button><button type="button" data-delete="${escape(item._fid)}" aria-label="${escape(item.n)} löschen">Löschen</button></div>`).join('')}
-     <details class="meal-options"><summary>Optionen für ${meal}</summary><button type="button" data-copy="${index}">Vom Vortag</button>${items.length?`<button type="button" data-meal-save="${index}">Mahlzeit als Favorit speichern</button>`:''}</details></section>`;
-    }).join('');
+   const html=model.meals.map((meal,index)=>mealCard(rows.filter(row=>row.meal===meal),meal,index,model.uncheckedIds,recipes)).join('');
+   if(html!==lastMeals){
+    const cards=$('[data-meals]');
+    const open=new Set([...cards.querySelectorAll('details[open]')].map(d=>d.dataset.disclosure));
+    cards.innerHTML=html;lastMeals=html;
+    for(const d of cards.querySelectorAll('details'))d.open=open.has(d.dataset.disclosure);
    }
   }
   function sheet(title,contents,replace=false){
@@ -125,7 +175,7 @@ window.fitLabFoodStudio=(()=>{
      <fieldset><legend>Nährwerte je 100 g</legend>
      ${fields.map(([key,label])=>`<label>${label}<input name="${key}" type="number" min="0" step="any" inputmode="decimal" ${key==='fiber'?'':'required'} value="${row[key]??''}"></label>`).join('')}</fieldset>
      <label><input type="checkbox" name="favorite">Als eigenes Lebensmittel speichern</label>
-     <small>${escape(row.source||'Eigene Angabe')}</small>
+     <small>${escape(booking(row)?'FITNESS LAB Rezeptwelt':row.source||'Eigene Angabe')}</small>
     </details>
     <button type="submit" class="primary">${edit?'Änderung speichern':'Eintragen'}</button></form>`);
    dialog.classList.add('portion-sheet');
@@ -367,6 +417,7 @@ window.fitLabFoodStudio=(()=>{
    dialog.querySelector('[data-action=recipe]').onclick=recipeBuilder;
    dialog.querySelector('[data-action=copy]').onclick=()=>action('food.copy',{date,meal:null});
   }
+  loadCatalog().then(result=>{recipes=result;update();});
   layout??=fetch('premium/food-studio.html').then(res=>{if(!res.ok)throw Error('Food Studio');return res.text();});
   layout.then(html=>{const template=document.createElement('template');template.innerHTML=html;root.append(template.content);update();if(model.draft)entry(model.draft.food||null,undefined,false,model.draft);}).catch(()=>{root.append('Food Studio konnte nicht geladen werden.');});
   const observer=new MutationObserver(()=>{
@@ -376,5 +427,5 @@ window.fitLabFoodStudio=(()=>{
   port.subscribe(update);
   return host;
  }
- return {create};
+ return {create,booking};
 })();

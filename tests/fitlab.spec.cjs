@@ -2482,15 +2482,24 @@ for(const kind of ['scheduled','free']){
 
 test('Unified Premium diary keeps a fixed studio during native document scrolling and reflects real entries',async({page})=>{
  await ready(page,'m',false);
- await addMeal(page,'Food Studio Gegenprobe',100);
- await expect(page.locator('#xpPremiumDiary .ring-meter').first()).toHaveText('172');
- const scene=page.locator('#fitlab-scene');
- await expect(scene).toHaveCSS('position','fixed');
- await expect(scene).toHaveCSS('background-image',/food-studio/);
- const y=await scene.evaluate(el=>el.getBoundingClientRect().top);
- await page.evaluate(()=>scrollTo(0,480));
- expect(await page.evaluate(()=>scrollY)).toBeGreaterThan(0);
- expect(await scene.evaluate(el=>el.getBoundingClientRect().top)).toBe(y);
+ await page.evaluate(()=>xpPersonalNavigate('diary'));
+ const studio=page.locator('fitlab-food-studio');
+ await studio.getByText('Weitere Tagebuchfunktionen').click();
+ await studio.getByRole('link',{name:/Eigenes Lebensmittel erfassen/}).click();
+ const form=studio.getByRole('dialog');
+ await form.getByLabel('Name',{exact:true}).fill('Food Studio Gegenprobe');
+ for(const [key,value] of Object.entries({k:'172',p:'10',c:'24',f:'4',g:'100'}))await form.locator('[name='+key+']').fill(value);
+ await form.getByRole('button',{name:'Eintragen',exact:true}).click();
+ await expect(studio.locator('[data-intake]')).toHaveText('172');
+ const background=()=>studio.evaluate(el=>{
+  const style=getComputedStyle(el,'::before');
+  return [style.position,style.backgroundImage,style.top];
+ });
+ const before=await background();
+ expect(before[0]).toBe('fixed');expect(before[1]).toContain('food-studio');
+ await page.evaluate(()=>window.scrollTo({top:480,behavior:'instant'}));
+ expect(await page.evaluate(()=>scrollY)).toBe(480);
+ expect(await background()).toEqual(before);
  const outer=await page.evaluate(()=>[document.documentElement.clientWidth,document.documentElement.scrollWidth]);
  expect(outer[1]).toBe(outer[0]);
 });
@@ -2981,11 +2990,11 @@ for(const width of [320,390]){
   });
   for(const field of [budget,studio.locator('[data-intake]'),studio.locator('[data-balance]')])await expect(field).toHaveText('–');
   await expect(studio.locator('.mini-meter small')).toHaveText(['Ungeprüft','Ungeprüft','Ungeprüft']);
-  await expect(studio.locator('.entry').filter({hasText:'Altwert'})).toContainText('Ungeprüft');
+  await expect(studio.locator('.journal-row').filter({hasText:'Altwert'})).toContainText('Ungeprüft');
   expect(await page.evaluate(async()=>(await xpIDBRead()).log[dateKey()][1])).toMatchObject(raw);
   await studio.locator('.limits').scrollIntoViewIfNeeded();
   await shot('datenpruefung');
-  await studio.locator('.entry').filter({hasText:'Altwert'}).getByText('Bearbeiten').click();
+  await studio.locator('.journal-row').filter({hasText:'Altwert'}).getByRole('button',{name:'Bearbeiten',exact:true}).click();
   await dialog.locator('summary').click();
   await dialog.getByLabel('Protein',{exact:true}).fill('40');
   await dialog.getByLabel('kcal',{exact:true}).fill('450');
@@ -3074,3 +3083,66 @@ for(const width of [320,390]){
   expect((await next.boundingBox()).y+(await next.boundingBox()).height).toBeLessThanOrEqual((await dock.boundingBox()).y+1);
  });
 }
+
+for(const width of [320,390])test('Nutrition Journal meal presentation at '+width+'px',async({page},info)=>{
+ await page.setViewportSize({width,height:width===320?568:844});
+ await ready(page,'m',false);
+ await confirmNutrition(page);
+ await page.evaluate(()=>xpPersonalNavigate('diary'));
+ const studio=page.locator('fitlab-food-studio'),cards=studio.locator('[data-meals]');
+ await expect(studio.locator('.remaining b')).toHaveText(await studio.locator('[data-goal]').innerText());
+ const values=await page.evaluate(async()=>{
+  const read=async name=>(await fetch('nutrition/'+name+'.json')).json();
+  const [r,f,m]=await Promise.all(['recipes','foods','allergen-matrix'].map(read));
+  const recipe=fitLabNutritionSafety.attachMatrix(fitLabNutritionEngine.enrich(r.recipes,f.foods),m)[0];
+  const date=dateKey();
+  state.log[date]=[{n:'Banane',g:100,k:92,p:1,c:21,f:0.4,meal:meals[0],_fid:xpAId()}];
+  await save();
+  if(!await xpNutritionBook(recipe,1,meals[1],xpNutritionProfile().revision,date))throw Error('Buchung fehlgeschlagen');
+  const fmt=n=>n.toLocaleString('de-DE',{maximumFractionDigits:1});
+  return {name:recipe.name,count:recipe.rows.length,k:fmt(recipe.values.kcal),total:fmt(92+recipe.values.kcal),
+   macros:[['protein_g','Protein'],['available_carbs_g','KH'],['fat_g','Fett']].map(([key,label])=>fmt(recipe.values[key])+' g '+label).join(' · '),
+   remaining:fmt(studioRead(date).target.k-92-recipe.values.kcal)+' kcal'};
+ });
+ const lunch=cards.locator('.meal').nth(1),dish=lunch.locator('.journal-dish');
+ await expect(lunch.locator('.journal-kcal')).toHaveText(values.k+' kcal');
+ await expect(lunch.locator('.journal-macros')).toHaveText(values.macros);
+ await expect(dish.locator('summary')).toHaveText(values.name);
+ await expect(studio.locator('[data-intake]')).toHaveText(values.total);
+ await expect(studio.locator('.remaining b')).toHaveText(values.remaining);
+ await expect(cards.locator('.meal').first()).toContainText('Banane');
+ const capture=async mode=>{
+  await cards.evaluate(e=>window.scrollBy({top:e.getBoundingClientRect().top-54,behavior:'instant'}));
+  expect(await cards.evaluate(e=>e.scrollWidth<=e.clientWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath(mode+'-'+width+'.jpg'),type:'jpeg',quality:84});
+ };
+ await capture('kompakt');
+ await dish.locator('summary').click();
+ await expect(dish.locator('.journal-row')).toHaveCount(values.count);
+ await expect(dish.locator('.journal-row').first()).toBeVisible();
+ expect(await cards.innerText()).not.toMatch(/FITLAB R\d|BLS |[a-f0-9]{8}-[a-f0-9]{4}/i);
+ await capture('aufgeklappt');
+ await studio.getByRole('link',{name:'Abendessen hinzufügen'}).click();
+ await expect(studio.getByRole('dialog')).toBeVisible();
+ await studio.getByRole('dialog').getByRole('button',{name:'Zurück',exact:true}).click();
+ await page.evaluate(async()=>{
+  const date=dateKey(),rows=state.log[date].filter(r=>r.meal===meals[1]);
+  state.log[date].push(...studioCopyRows(rows),...studioCopyRows(rows.slice(0,1)));
+  await save();render();
+ });
+ await expect(lunch.locator('.journal-dish')).toHaveCount(2);
+ await expect(lunch.locator(':scope > .journal-row')).toHaveCount(1);
+ await page.reload();await page.evaluate(()=>xpPersonalNavigate('diary'));
+ await expect(lunch.locator('.journal-dish')).toHaveCount(2);
+ const own=await page.evaluate(async()=>{
+  const ing={n:'Naturjoghurt',g:100,k:60,p:4,c:5,f:2};
+  const recipe=recipeValues('Joghurtcreme',100,[ing]);
+  const result=await xpDiaryWrite({date:dateKey(),row:{n:recipe.n,source:recipe.source,g:50,k:60,p:4,c:5,f:2,meal:meals[2]},product:recipe},async()=>true);
+  return result.status;
+ });
+ expect(own).toBe('ok');
+ const dinner=cards.locator('.meal').nth(2);
+ await dinner.locator('.journal-dish summary').click();
+ await expect(dinner.locator('.journal-row').first()).toHaveText('Naturjoghurt50 g');
+ await expect(dinner.locator('.journal-kcal')).toHaveText('30 kcal');
+});

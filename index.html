@@ -779,6 +779,11 @@ async function xpDiaryWrite({date,row,edit,favorite,product},ask,onPending){
  const index=edit?list.findIndex(item=>item._fid===edit.id):-1;
  if(edit&&(edit.date!==date||index<0||!xpAEqual(list[index],edit.original)))return {status:'conflict',message:'Eintrag wurde geändert oder gelöscht. Bitte erneut öffnen.'};
  const x={...row,_fid:edit?.id??xpAId()};
+ const origin=edit?.original||product;
+ if(origin?.source==='Eigenes Rezept'&&Array.isArray(origin.ingredients)&&origin.yieldGrams>0){
+  x.ingredients=xpAClone(origin.ingredients);x.yieldGrams=origin.yieldGrams;
+ }
+ if(!edit&&window.fitLabFoodStudio?.booking(x))x.source='FITNESS LAB Rezeptzutat';
  const intent={type:edit?'edit':'add',date,row:xpAClone(x),...(edit?{original:xpAClone(edit.original)}:{})};
  if(edit)list[index]=x;else (state.log[date]||=[]).push(x);
  if(favorite){
@@ -3137,6 +3142,17 @@ function studioRead(date){
   fiberTarget:fiberGoal14(),water:state.water[date]||0,waterGoal:state.waterGoal||2500,meals,
   favorites:state.favorites,recipes:state.recipes,savedMeals:state.mealFavorites14||[],draft:drafts[0]||null,drafts};
 }
+function studioCopyRows(items){
+ const groups=new Map();
+ return xpAClone(items).map(row=>{
+  const match=fitLabFoodStudio.booking(row);
+  if(match){
+   if(!groups.has(match[3]))groups.set(match[3],crypto.randomUUID());
+   row.source=row.source.slice(0,-match[3].length)+groups.get(match[3]);
+  }
+  return {...row,_fid:xpAId()};
+ });
+}
 function studioChangePortion(date,key,change){
  const portions=studioPortions();
  const index=portions.findIndex(d=>d.date===date&&(d.draftKey||'legacy')===key);
@@ -3229,7 +3245,7 @@ const studioCommands={
   if(!xpADate(date)||!item||!state.mealFavorites14?.some(candidate=>xpAEqual(item,candidate)))return {status:'invalid'};
   if(item.items.some(row=>nutritionCheck141(row).level==='block'))return {status:'blocked'};
   if(!await xpConfirm(item.name+' zusätzlich in das Tagebuch übernehmen?'))return {status:'cancelled'};
-  (state.log[date]||=[]).push(...xpAClone(item.items).map(row=>({...row,_fid:xpAId()})));
+  (state.log[date]||=[]).push(...studioCopyRows(item.items));
   const ok=await save();render();return studioResult(ok);
  },
  async 'fiber.goal'({goal}){
@@ -3251,7 +3267,7 @@ const studioCommands={
   if(!items.length)return {status:'invalid',message:'Keine Einträge am Vortag.'};
   if(items.some(row=>nutritionCheck141(row).level==='block'))return {status:'blocked',message:'Bitte widersprüchliche Nährwerte am Vortag zuerst korrigieren.'};
   if(!await xpConfirm(items.length+' Einträge zusätzlich übernehmen?'))return {status:'cancelled'};
-  (state.log[date]||=[]).push(...xpAClone(items).map(row=>({...row,_fid:xpAId()})));
+  (state.log[date]||=[]).push(...studioCopyRows(items));
   const ok=await save();render();return studioResult(ok);
  }
 };

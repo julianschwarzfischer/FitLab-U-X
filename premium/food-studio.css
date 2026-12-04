@@ -98,3 +98,27 @@ dialog::backdrop{background:#0b130e66}
 .task[open] summary{margin-bottom:8px}
 
 :host([data-shared-nav]) .bottom{display:none}
+
+[data-meals]{display:grid;gap:8px}
+[data-meals] .meal{margin:0;padding:8px 12px;border:1px solid #d5cc9d55;border-radius:13px;background:linear-gradient(125deg,#2c3425de,#28281cd6);backdrop-filter:blur(8px)}
+.mealhead{gap:6px}.mealhead h3{margin-right:auto}.mealhead a{width:auto;padding:0 6px;border:0;color:#e1edc5;font-size:14px}
+.journal-kcal{font-size:12px;border:1px solid #c9cfa84d;border-radius:20px;padding:3px 7px;white-space:nowrap;background:#56613e66}
+.journal-macros{margin:0 0 6px;color:#d9ddcb;font-size:12px}
+.journal-row{display:flex;align-items:center;gap:3px;border-top:1px solid #d4d7b519;font-size:14px;min-height:44px}
+.journal-row span{flex:1;overflow-wrap:anywhere}.journal-row small{white-space:nowrap;font-variant-numeric:tabular-nums}
+.journal-row button{min-width:27px;padding:2px;border:0;color:#c5cfb6;background:transparent}
+.meal .journal-dish{background:#46503c68;border-radius:9px;padding:0 9px}
+.meal .journal-dish summary{display:list-item;align-content:center;font-weight:600;overflow-wrap:anywhere}
+.meal .meal-options{padding:0;background:transparent}.meal-options summary{font-size:11px}
+.journal-title{font-size:21px;letter-spacing:-.02em;margin:22px 0 10px}
+[data-meals] .meal{position:relative}
+.mealhead{padding-right:30px}
+.mealhead svg{width:20px;height:20px;flex:none;color:#d9daa5}
+.meal .meal-options summary{position:absolute;right:4px;top:8px;display:grid;place-items:center;width:34px;font-size:19px;color:#d2d7be;letter-spacing:1px}
+.meal .meal-options[open]{border-top:1px solid #d5cc9d33;margin-top:5px;padding-top:5px}
+.meal .journal-dish summary{display:flex;justify-content:space-between;gap:8px}
+.journal-dish summary::after{content:"";flex:none;width:7px;height:7px;border:solid #d2d7be;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px}
+.journal-dish[open] summary::after{transform:rotate(225deg)}
+[data-meals]{grid-template-columns:minmax(0,1fr)}
+.mealhead h3{min-width:0;overflow-wrap:anywhere}
+@media(max-width:350px){[data-meals] .meal{padding-inline:9px}.mealhead{gap:4px}.mealhead h3{font-size:15px}.mealhead svg{width:16px}.mealhead a{padding-inline:2px}}

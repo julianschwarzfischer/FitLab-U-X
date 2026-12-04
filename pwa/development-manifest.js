@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-df11baa980630b3881a1",
+  "id": "4.0-f6d79d6e20e4f86c8d4f",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -11,7 +11,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-xRhswioSp8sXWPf9fy5eyFWMbPm9mPGUJED0q2k9K28=",
+    "index.html": "sha256-vyhLW0dKo+5CV4JfpAKW0SE+2p+5RMm39MdgW7+/9xE=",
     "manifest.json": "sha256-JtxARKeNU4cpv2zr1dL9vi/gyBdkfnESa5HFxSIINyM=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -90,9 +90,9 @@ const RELEASE={
     "premium/assets/eeec3af1eca4899a.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
     "premium/assets/f48d99395fcef653.webp": "sha256-9I2ZOV/O9lMG7ouTqWqw4E+nXV94HtV3mazaKoxf5Dc=",
     "premium/diary-port.js": "sha256-7TdGwqFjWAR9qQ7Yyy9oQ7omZzYKCyQGXvJK2y3YTas=",
-    "premium/food-studio.css": "sha256-Sj5TnEwrIC+JWb/JdtGLO3O7yt9pzH5ijv5jKuTbYm0=",
-    "premium/food-studio.html": "sha256-bDoNiZ1YOzhGjTNf6K1xjbO6M7jFhT5FvHwTAD7ny6w=",
-    "premium/food-studio.js": "sha256-ni1vfkFeN9nR4DKPnezfJktcoOgLgDoh9MDpFkxO2h0=",
+    "premium/food-studio.css": "sha256-q/VGwz9DB7alIUVvdYb4lJpJWqoBLd3BINJERDJqGLk=",
+    "premium/food-studio.html": "sha256-OxSpE7BV4eAnuZ2surTqJtFwNfLW/ijryABfrPfOTt4=",
+    "premium/food-studio.js": "sha256-Rd5ggRBp31FPv216scOx1mAbAo8m244IdxXnM+Emruw=",
     "premium/identity.html": "sha256-/JCbnnuNvSGsuI1PnoVARAxc8G/NtMZGNbYDxxbb8x0=",
     "premium/navigation.js": "sha256-lzAzWOtJWmC1egbaTsgC4d3UL2FHRSbj/XKljHCgo5I=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
