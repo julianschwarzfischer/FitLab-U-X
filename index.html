@@ -3354,7 +3354,7 @@ const secondaryStudioRoutes=new Set(['settings','identity','progress','vault','r
 function studioRouteRead(route,options={}){
  if(route==='settings')return {name:xpPrefs.name,theme:xpDisplayTheme};
  if(route==='cockpit')return {tiles:xpPrefs.tiles.filter(xpAllowed),metrics:Object.fromEntries(Object.entries(xpMetrics).filter(([key])=>xpAllowed(key)))};
- if(route==='recovery')return {today:xpAClone(xpToday()),guidance:recoveryHTML(),blocked:xpSafetyDecision().training.locked};
+ if(route==='recovery')return {today:xpAClone(xpToday()),days:xpAClone(coachData().days||{}),guidance:recoveryHTML(),blocked:xpSafetyDecision().training.locked};
  if(route==='identity')return xpAClone({profile:state.p,avatar:xpPrefs.avatar,selects,fields});
  if(route!=='progress')throw TypeError('Unbekannte Ansicht');
  const {period,metric,section}=options;

@@ -139,3 +139,30 @@ test('Recovery Studio opens existing coach details and preserves the active trai
  await expect(coach.locator('#coachstatus')).toContainText('Erholung priorisieren');
  expect(await snapshot()).toEqual(before);
 });
+
+for(const width of [320,390])test('Recovery Studio 23B.1 visual at '+width+'px',async({page},info)=>{
+ await page.setViewportSize({width,height:width===320?568:844});
+ await page.goto('/?bereich=recovery');
+ const studio=page.locator('fitlab-studio');
+ const dock=page.locator('#studioChrome nav');
+ await expect(studio.getByRole('heading',{name:'Deine Erholung.'})).toBeVisible();
+ await expect(dock.locator('[data-studio=recovery]')).toHaveAttribute('aria-current','page');
+ await expect(studio.locator('#edit')).toBeInViewport({ratio:1});
+ await expect(studio.locator('#sleepSummary')).toContainText('noch keine Schlafdauer');
+ await expect(studio.locator('.scene')).toHaveCSS('position','fixed');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ const shot=name=>page.screenshot({path:info.outputPath(name+'-'+width+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+ await shot('start');
+ await studio.locator('#edit').click();
+ await expect(studio.locator('#sleep')).toBeFocused();
+ await studio.locator('#sleep').fill('7.5');
+ await studio.locator('#energy button').nth(3).click();
+ await studio.locator('#sore button').nth(1).click();
+ await studio.locator('#save').click();
+ await expect(studio.locator('#notice')).toHaveText('Check-in gespeichert.');
+ await studio.getByText('Erholungshistorie',{exact:true}).click();
+ await expect(studio.locator('#history')).toContainText('Schlaf 7,5 h · Energie 4/5 · Muskelkater 1/4');
+ await studio.getByRole('heading',{name:'Muskelregeneration'}).evaluate(el=>el.parentElement.scrollIntoView());
+ await expect(dock).toBeInViewport({ratio:1});
+ await shot('verlauf');
+});

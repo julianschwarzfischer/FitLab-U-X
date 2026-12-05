@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-b8cb81b915079b11da35",
+  "id": "4.0-b43005f845178948ab5f",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -11,7 +11,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-I/DvCrF/c4FkkmKdCACc03eWMnBOu+iOfH21HXz7OHA=",
+    "index.html": "sha256-Gvgx1AsOaLA4yGjzIxU40WAQKfTzeZDIneXjcplsyb4=",
     "manifest.json": "sha256-JtxARKeNU4cpv2zr1dL9vi/gyBdkfnESa5HFxSIINyM=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -96,9 +96,9 @@ const RELEASE={
     "premium/identity.html": "sha256-/JCbnnuNvSGsuI1PnoVARAxc8G/NtMZGNbYDxxbb8x0=",
     "premium/navigation.js": "sha256-fBOjfZ945xnlbdgoUUeo8ltBUyo5qhWXJvo6uI7yuBI=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
-    "premium/recovery.html": "sha256-aUU9sF2/bwAYl/gdUM3UL+Zawl5h26suE6EnR9BMRtc=",
+    "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
-    "premium/studios.js": "sha256-stdLb9gPql/3uTcdKdm6indrvVNNsOheuSar7K8tnyE=",
+    "premium/studios.js": "sha256-bnBkENX4HPtKscOVfm1mApX7stM38j3ocC6oO05ZOTM=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
     "unified-premium.css": "sha256-04FFcFm8l1tts33VWsyuef1CHoSeRsZsozYNoXjEmg4=",
     "unified-premium.js": "sha256-sPIVWniTnOYLDtOYCADSDJwdCw3Bfp2mACD4hC22GAU="

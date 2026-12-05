@@ -109,20 +109,22 @@ window.fitLabStudios=(()=>{
      function refresh(fill){
       const model=read('recovery'),values=model.today;
       const format=(value,unit)=>Number.isFinite(value)?value.toLocaleString('de-DE')+unit:'–';
-      for(const [key,id,unit,max] of [['sleep','rSleep',' h',24],['energy','rEnergy','/5',5],['soreness','rSore','/4',4]]){
-       $('#'+id).textContent=format(values[key],unit);
-       $('#'+id+'Arc').style.setProperty('--v',String(Number.isFinite(values[key])?values[key]/max*100:0));
-      }
-      $('#rSore').closest('.ring').parentElement.querySelector('small').textContent='Dokumentierter Wert';
-      $('#headline').textContent=model.blocked?'Trainingsschutz aktiv':'Dein Check-in';
+      $('#rSleep').textContent=format(values.sleep,' h');
+      $('#rEnergy').textContent=format(values.energy,'/5');
+      $('#rSore').textContent=format(values.soreness,'/4');
+      $('#sleepSummary').textContent=Number.isFinite(values.sleep)?format(values.sleep,' Stunden laut Check-in'):'Für heute ist noch keine Schlafdauer erfasst.';
+      $('#muscle').textContent=Number.isFinite(values.soreness)?'Muskelkater laut Check-in: '+format(values.soreness,' von 4'):'Heute noch keine Angabe zum Muskelkater.';
+      $('#headline').textContent=model.blocked?'Trainingsschutz aktiv':'Dein Coach';
       $('#message').innerHTML=model.guidance;
-      $('#reason').textContent='';
+      const days=Object.entries(model.days).filter(([,day])=>day&&['sleep','energy','soreness'].some(key=>Number.isFinite(day[key]))).sort(([a],[b])=>b.localeCompare(a));
+      $('#history').innerHTML=days.map(([date,day])=>`<p><b>${escape(date.split('-').reverse().join('.'))}</b><small>Schlaf ${format(day.sleep,' h')} · Energie ${format(day.energy,'/5')} · Muskelkater ${format(day.soreness,'/4')}</small></p>`).join('')||'Noch keine Check-ins erfasst.';
       if(fill)sleep.value=values.sleep??'';
       for(const [id,key] of [['energy','energy'],['sore','soreness']])$(`#${id}`).querySelectorAll('button').forEach(button=>{
        if(fill)button.setAttribute('aria-pressed',String(+button.textContent===values[key]));
        button.onclick=()=>$(`#${id}`).querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
       });
      }
+     $('#edit').onclick=()=>{ $('#checkin').scrollIntoView(); sleep.focus({preventScroll:true}); };
      $('#save').onclick=event=>run(event.currentTarget,async()=>{
       const message=await commands.recovery({sleep:sleep.valueAsNumber,energy:readForm('#energy'),soreness:readForm('#sore')});
       refresh(false);return message;
