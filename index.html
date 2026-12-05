@@ -1469,18 +1469,18 @@ function xpOpen(view,target){xpView=view;xpSetView();if(target){let e=$(target);
 function xpSetView(){let root=$('today');if(!$('xpHome'))return;for(let id of ['xpHome','xpCheck','xpDeep'])$(id).hidden=(id==='xpHome'?xpView!=='home':id==='xpCheck'?xpView!=='check':!['progress','coach','details'].includes(xpView));let legacy=$('xpDeep');for(let el of legacy.children){if(el.id==='xpBack')continue;el.hidden=xpView==='progress'?el.id!=='analytics65':xpView==='coach'?el.id!=='adaptivecoach':false}if(xpView==='progress')$('analytics65')?.setAttribute('open','');if(xpView==='coach'&&$('adaptivecoach'))$('adaptivecoach').hidden=false;document.querySelectorAll('.nav button').forEach(b=>{if(!$('today').classList.contains('hidden'))b.classList.toggle('active',b.dataset.tab===(xpView==='progress'?'progress':'today'))})}
 function xpRing(n){let p=Math.max(0,Math.min(100,n));return `<span class="xpMiniRing" style="--pct:${p}%" aria-hidden="true"></span>`}
 function xpTileData(){let d=dateKey(),r=xp22Target(d),t=totals(d),logged=!!state.log[d]?.length,w=state.water[dateKey()]||0,g=state.waterGoal||2500,weight=xpLatest('weight'),waist=xpLatest('waist'),e=xpToday().energy,plan=makePlan(state.p),day=(new Date().getDay()+6)%7,s=plan.find(x=>x.day===day);return {nutrition:[logged?r?dashNumber(Math.abs(r.k-Math.round(t.k))):dashNumber(t.k):'–',!logged?'Noch nichts erfasst':r?(r.k>=Math.round(t.k)?'kcal übrig':'kcal über Ziel'):'kcal erfasst · Ziel nicht belegt',r&&logged?t.k/r.k*100:null],protein:[logged?r?`${fmt(t.p,0)} / ${r.protein}`:fmt(t.p,0):'–',logged?'g Protein erfasst':'Noch nichts erfasst',r&&logged?t.p/r.protein*100:null],fiber:fiberTile14(dateKey()),training:[state.trainingDraft?'Offen':xp131Count()?'Erledigt':s?titles[s.type]:'Ruhetag',state.trainingDraft?'Fortsetzen':xp131Count()?`${xp131Count()} ${xp131Count()===1?'Einheit':'Einheiten'} heute · ${s&&!xp13Done()?'Plan noch offen':'gespeichert'}`:s?`${s.duration} Min. geplant`:'Plan ansehen',null],water:[`${fmt(w/1000,2)} l`,`${fmt(g/1000,1)} l Ziel`,w/g*100],weight:[weight==null?'–':fmt(weight,1),'kg · letzte Messung',null],waist:[waist==null?'–':fmt(waist,1),'cm · letzte Messung',null],recovery:[Number.isFinite(e)?`${e}/5`:'Offen',xpCheckStatus(),null],coach:[recovery504().today?'Pause':recovery504().repeated?'Erholung':'Check',xpCheckStatus(),null]}}
-function xpCheckMarkup(){let x=xpToday();function choices(k,vals){return `<div class="xpChoices" role="group" aria-label="${k==='sleep'?'Schlaf':k==='energy'?'Tagesform':'Muskelkater'}">${vals.map(([v,label])=>`<button type="button" class="secondary" data-xp-choice="${k}" data-v="${v}" aria-pressed="${x[k]===v}" onclick="xpPick(this)">${label}</button>`).join('')}</div>`}return `<div class="xpPageHead"><button class="secondary" onclick="xpOpen('home')" aria-label="Zurück">‹</button><h2>Dein Check-in</h2></div><section class="xpCard"><div class="xpEyebrow">HEUTE · KURZ UND EINFACH</div><h3>Wie geht es dir?</h3><label>Schlaf · Stunden</label><input id="xpSleep" type="number" inputmode="decimal" min="0" max="24" step="any" placeholder="z. B. 7,5" value="${x.sleep??''}">${choices('sleep',[[5,'5 h'],[6,'6 h'],[7,'7 h'],[8,'8 h'],[9,'9 h']])}<label>Tagesform</label>${choices('energy',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']])}<small>1 = sehr müde · 5 = fit</small><label>Muskelkater</label>${choices('soreness',[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']])}<small>0 = keiner · 4 = stark</small><button class="xpFull" onclick="xpSaveCheck()">Check-in speichern</button><p id="xpCheckMsg" role="status" class="muted"></p><button class="secondary xpFull" onclick="xpOpen('coach');dashJump('dashcheckin')">Körpermessungen & weitere Angaben</button></section>`}
+function xpCheckMarkup(){let x=xpToday();function choices(k,vals){return `<div class="xpChoices" role="group" aria-label="${k==='sleep'?'Schlaf':k==='energy'?'Tagesform':'Muskelkater'}">${vals.map(([v,label])=>`<button type="button" class="secondary" data-xp-choice="${k}" data-v="${v}" aria-pressed="${x[k]===v}" onclick="xpPick(this)">${label}</button>`).join('')}</div>`}return `<div class="xpPageHead"><button class="secondary" onclick="xpOpen('home')" aria-label="Zurück">‹</button><h2>Dein Check-in</h2></div><section class="xpCard"><div class="xpEyebrow">HEUTE · KURZ UND EINFACH</div><h3>Wie geht es dir?</h3><label>Schlaf · Stunden</label><input id="xpSleep" data-date="${dateKey()}" type="number" inputmode="decimal" min="0" max="24" step="any" placeholder="z. B. 7,5" value="${x.sleep??''}">${choices('sleep',[[5,'5 h'],[6,'6 h'],[7,'7 h'],[8,'8 h'],[9,'9 h']])}<label>Tagesform</label>${choices('energy',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']])}<small>1 = sehr müde · 5 = fit</small><label>Muskelkater</label>${choices('soreness',[[0,'0'],[1,'1'],[2,'2'],[3,'3'],[4,'4']])}<small>0 = keiner · 4 = stark</small><button class="xpFull" onclick="xpSaveCheck()">Check-in speichern</button><p id="xpCheckMsg" role="status" class="muted"></p><button class="secondary xpFull" onclick="xpOpen('coach');dashJump('dashcheckin')">Körpermessungen & weitere Angaben</button></section>`}
 function xpPick(b){let k=b.dataset.xpChoice;document.querySelectorAll(`[data-xp-choice="${k}"]`).forEach(n=>n.setAttribute('aria-pressed',String(n===b)));if(k==='sleep')$('xpSleep').value=b.dataset.v}
-async function xpSaveRecoveryCheck({sleep,energy,soreness}){
- if(xpABlocked||!xpIDBReady||!Number.isFinite(sleep)||sleep<0||sleep>24||!Number.isInteger(energy)||energy<1||energy>5||!Number.isInteger(soreness)||soreness<0||soreness>4)return false;
- const date=dateKey(),old=xpToday();
- coachData().days[date]={weight:old.weight??null,waist:old.waist??null,fat:old.fat??null,complete:!!old.complete,sleep,energy,soreness,savedAt:new Date().toISOString()};
+async function xpSaveRecoveryCheck({date=dateKey(),sleep,energy,soreness}){
+ if(!xpADate(date)||xpABlocked||!xpIDBReady||!Number.isFinite(sleep)||sleep<0||sleep>24||!Number.isInteger(energy)||energy<1||energy>5||!Number.isInteger(soreness)||soreness<0||soreness>4)return false;
+ const old=coachData().days[date]||{};
+ coachData().days[date]={...old,weight:old.weight??null,waist:old.waist??null,fat:old.fat??null,complete:!!old.complete,sleep,energy,soreness,savedAt:new Date().toISOString()};
  return save();
 }
 async function xpSaveCheck(){
  const input=$('xpSleep'),sleep=input.value===''?null:Number(input.value);
  const get=k=>{const el=document.querySelector(`[data-xp-choice="${k}"][aria-pressed=true]`);return el?Number(el.dataset.v):null;};
- if(!await xpSaveRecoveryCheck({sleep,energy:get('energy'),soreness:get('soreness')})){
+ if(!await xpSaveRecoveryCheck({date:input.dataset.date,sleep,energy:get('energy'),soreness:get('soreness')})){
   $('xpCheckMsg').textContent='Bitte alle drei Werte ergänzen oder den Datenstand prüfen.';return;
  }
  xpView='home';render();window.scrollTo(0,0);
@@ -3346,6 +3346,7 @@ function syncNutritionCalendar(){
  if(today===nutritionCalendarDate)return;
  const previous=nutritionCalendarDate;
  nutritionCalendarDate=today;
+ document.querySelector('fitlab-studio[data-route=recovery]')?.refreshCalendar?.();
  if($('date').value===previous&&!editEntry&&!$('foodname').value&&!xp22ReadPortion())
   $('date').value=today;
  if(xpIDBReady&&!$('nutrition').classList.contains('hidden'))render();
@@ -3366,7 +3367,7 @@ const secondaryStudioRoutes=new Set(['settings','identity','progress','vault','r
 function studioRouteRead(route,options={}){
  if(route==='settings')return {name:xpPrefs.name,theme:xpDisplayTheme};
  if(route==='cockpit')return {tiles:xpPrefs.tiles.filter(xpAllowed),metrics:Object.fromEntries(Object.entries(xpMetrics).filter(([key])=>xpAllowed(key)))};
- if(route==='recovery')return {today:xpAClone(xpToday()),days:xpAClone(coachData().days||{}),guidance:recoveryHTML(),blocked:xpSafetyDecision().training.locked};
+ if(route==='recovery')return {date:dateKey(),today:xpAClone(xpToday()),days:xpAClone(coachData().days||{}),guidance:recoveryHTML(),blocked:xpSafetyDecision().training.locked};
  if(route==='identity')return xpAClone({profile:state.p,avatar:xpPrefs.avatar,selects,fields});
  if(route!=='progress')throw TypeError('Unbekannte Ansicht');
  const {period,metric,section}=options;

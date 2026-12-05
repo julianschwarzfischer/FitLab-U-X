@@ -109,6 +109,7 @@ window.fitLabStudios=(()=>{
       if(host===owner&&!working)navigate('coach');
      };
      const sleep=$('#sleep');
+     let formDate;
      const readForm=selector=>{const button=$(selector+' [aria-pressed=true]');return button?Number(button.textContent):null;};
      function refresh(fill){
       const model=read('recovery'),values=model.today;
@@ -122,16 +123,19 @@ window.fitLabStudios=(()=>{
       $('#message').innerHTML=model.guidance;
       const days=Object.entries(model.days).filter(([,day])=>day&&['sleep','energy','soreness'].some(key=>Number.isFinite(day[key]))).sort(([a],[b])=>b.localeCompare(a));
       $('#history').innerHTML=days.map(([date,day])=>`<p><b>${escape(date.split('-').reverse().join('.'))}</b><small>Schlaf ${format(day.sleep,' h')} · Energie ${format(day.energy,'/5')} · Muskelkater ${format(day.soreness,'/4')}</small></p>`).join('')||'Noch keine Check-ins erfasst.';
-      if(fill)sleep.value=values.sleep??'';
+      if(fill){formDate=model.date;sleep.value=values.sleep??'';}
+      $('#checkin h2').textContent=formDate===model.date?'Dein persönlicher Check-in':'Dein Check-in vom '+dateDE(formDate);
       for(const [id,key] of [['energy','energy'],['sore','soreness']])$(`#${id}`).querySelectorAll('button').forEach(button=>{
        if(fill)button.setAttribute('aria-pressed',String(+button.textContent===values[key]));
        button.onclick=()=>$(`#${id}`).querySelectorAll('button').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
       });
      }
+     owner.refreshCalendar=()=>refresh(!dirty&&!working);
      $('#edit').onclick=()=>{ $('#checkin').scrollIntoView(); sleep.focus({preventScroll:true}); };
      $('#save').onclick=event=>run(event.currentTarget,async()=>{
-      const message=await commands.recovery({sleep:sleep.valueAsNumber,energy:readForm('#energy'),soreness:readForm('#sore')});
-      refresh(false);return message;
+      const savedDate=formDate;
+      const message=await commands.recovery({date:savedDate,sleep:sleep.valueAsNumber,energy:readForm('#energy'),soreness:readForm('#sore')});
+      refresh(true);return formDate===savedDate?message:'Check-in für '+dateDE(savedDate)+' gespeichert.';
      },'#notice');
      refresh(true);
     }else if(route==='identity'){

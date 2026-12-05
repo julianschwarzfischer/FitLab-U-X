@@ -203,3 +203,52 @@ test('Recovery check-in survives cancelled coach navigation and reload after sav
  await page.locator('#studioChrome .studio-back').click();
  await expect(sleep).toHaveValue('6.5');
 });
+
+test.describe('Recovery 24B.2',()=>{
+ test.use({timezoneId:'Europe/Berlin'});
+ for(const transition of ['midnight','pageshow','visibilitychange']){
+  test('keeps the original check-in date across '+transition,async({page})=>{
+   await page.clock.install({time:new Date('2026-12-05T23:59:00+01:00')});
+   await page.goto('/?bereich=recovery');
+   const studio=page.locator('fitlab-studio');
+   await expect(studio.locator('#sleep')).toBeVisible();
+   const origin='2026-12-05',next=transition==='midnight'?'2026-12-06':'2026-12-08';
+   const read=()=>page.evaluate(async()=>(await xpIDBRead()).coach.days);
+   await page.evaluate(async({origin,next})=>{
+    const base={weight:78,waist:null,fat:null,sleep:7,energy:3,soreness:1,complete:false};
+    Object.assign(coachData().days,{[origin]:base,[next]:{...base,weight:79,sleep:4,energy:1,soreness:4}});
+    await save();
+   },{origin,next});
+   await page.reload();
+   await expect(studio.locator('#sleep')).toHaveValue('7');
+   const before=await read();
+   await studio.locator('#sleep').fill('8.5');
+   await studio.locator('#energy button').last().click();
+   await studio.locator('#sore button').first().click();
+   if(transition==='midnight')await page.clock.fastForward('02:00');
+   else{
+    await page.clock.setSystemTime(new Date(next+'T07:00:00+01:00'));
+    await page.evaluate(type=>(type==='pageshow'?window:document).dispatchEvent(new Event(type)),transition);
+   }
+   expect(await page.evaluate(()=>dateKey())).toBe(next);
+   expect(await read()).toEqual(before);
+   await expect(studio.locator('#checkin h2')).toContainText('05.12.2026');
+   await expect(studio.locator('#rSleep')).toHaveText('4 h');
+   await expect(studio.locator('#sleep')).toHaveValue('8.5');
+   await studio.locator('#save').click();
+   await expect(studio.locator('#notice')).toContainText('gespeichert');
+   const after=await read();
+   expect(after[next]).toEqual(before[next]);
+   expect(after[origin]).toMatchObject({...before[origin],sleep:8.5,energy:5,soreness:0});
+   await expect(studio.locator('#sleep')).toHaveValue('4');
+   await page.reload();
+   await expect(studio.locator('#sleep')).toHaveValue('4');
+   expect(await read()).toEqual(after);
+   await page.clock.setSystemTime(new Date('2026-12-10T08:00:00+01:00'));
+   await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+   await expect(studio.locator('#sleep')).toHaveValue('');
+   await expect(studio.locator('#rSleep')).toHaveText('–');
+   expect(await read()).toEqual(after);
+  });
+ }
+});

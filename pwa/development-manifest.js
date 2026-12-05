@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-b4848b08eefa64e6d42e",
+  "id": "4.0-98ebecff3f514bb23090",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -11,7 +11,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-Bzic1OAz8oPKdH4FKKE06Jolebbv9bC+LunNZokTQzE=",
+    "index.html": "sha256-VawNG43HyZwRxKa4n2hDaBG92PAjIi4bvprxWDhwEiU=",
     "manifest.json": "sha256-JtxARKeNU4cpv2zr1dL9vi/gyBdkfnESa5HFxSIINyM=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -98,7 +98,7 @@ const RELEASE={
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
     "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
-    "premium/studios.js": "sha256-fF2RH+JFP8wW0oZC5BkSQ3whRGWtbmXyqle5B1jAjP0=",
+    "premium/studios.js": "sha256-7c10YHmSHOa0rt/XVwYhXk0ha5zj6dTnEcUiFnPG9FM=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
     "unified-premium.css": "sha256-04FFcFm8l1tts33VWsyuef1CHoSeRsZsozYNoXjEmg4=",
     "unified-premium.js": "sha256-sPIVWniTnOYLDtOYCADSDJwdCw3Bfp2mACD4hC22GAU="
