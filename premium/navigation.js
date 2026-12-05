@@ -31,7 +31,7 @@
  const observer=new MutationObserver(sync);
  observer.observe(body,{childList:true,attributes:true,attributeFilter:['data-premium-area']});
  for(const id of ['today','training','nutrition'])observer.observe($(id),{attributes:true,attributeFilter:['class']});
- new ResizeObserver(()=>{if(!chrome.hidden)body.style.setProperty('--studio-dock-height',dock.offsetHeight+'px');}).observe(dock);
+ new ResizeObserver(()=>{if(!chrome.hidden)document.documentElement.style.setProperty('--studio-dock-height',dock.offsetHeight+'px');}).observe(dock);
  function parent(route){
   if(route==='recipes')return document.querySelector('fitlab-nutrition').dataset.parent;
   if(['vault','identity'].includes(route))return 'settings';
@@ -39,7 +39,7 @@
   if(route==='training'){
    const history=$('xpTrainingHistory');
    if(history?.open)return history.dataset.parent||'training';
-   if(xpMuscleMode||(state.trainingDraft&&!body.hasAttribute('data-training-landing')))return 'training';
+   if((body.dataset.trainingView&&body.dataset.trainingView!=='home')||xpMuscleMode||(state.trainingDraft&&!body.hasAttribute('data-training-landing')))return 'training';
   }
   return 'story';
  }

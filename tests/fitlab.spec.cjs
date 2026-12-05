@@ -2714,7 +2714,7 @@ test('Premium training start shows the actual week, plan selection and guarded w
  await page.goto('/?bereich=training');
  const hero=page.locator('#xpPremiumTraining');
  await expect(hero.getByRole('heading',{name:'Dein Training.'})).toBeVisible();
- await expect(hero.locator('.plan-photo')).toHaveCSS('background-image',/1723fd1f2d52eef3/);
+ await expect(page.locator('#fitlab-scene')).toHaveCSS('background-image',/training-female/);
  const plan=await page.evaluate(()=>makePlan(state.p));
  await expect(hero.locator('.ring-meter')).toHaveText('0 / '+plan.length);
  await page.evaluate(async()=>{
@@ -2750,6 +2750,7 @@ test('Immersive set entry persists load, repetitions and confirmation after reop
  const stored=async()=>(await canonical(page)).trainingDraft?.items[0].sets[0];
  await expect.poll(stored).toMatchObject({weight:12.5,reps:9,done:true});
  await page.reload();
+ await page.getByRole('button',{name:'Training fortsetzen',exact:true}).click();
  await expect(inputs.nth(1)).toHaveValue('12.5');
  await expect(inputs.first()).toHaveValue('9');
  await expect(row.getByRole('button')).toHaveAttribute('aria-pressed','true');
@@ -2861,7 +2862,7 @@ test('Mobile training has one primary start and docked exercise controls',async(
    const r=el.getBoundingClientRect();
    return r.top>=0&&r.bottom<=innerHeight&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
   });
-  const nav=page.locator('body > .nav');
+  const nav=page.locator('#studioChrome nav');
   expect(await page.evaluate(()=>scrollY)).toBe(0);
   expect(await hit(start)).toBe(true);
   expect((await start.boundingBox()).y+(await start.boundingBox()).height).toBeLessThan((await nav.boundingBox()).y);
@@ -3145,4 +3146,63 @@ for(const width of [320,390])test('Nutrition Journal meal presentation at '+widt
  await dinner.locator('.journal-dish summary').click();
  await expect(dinner.locator('.journal-row').first()).toHaveText('Naturjoghurt50 g');
  await expect(dinner.locator('.journal-kcal')).toHaveText('30 kcal');
+});
+
+for(const width of [320,390])test('Training Studio 22B at '+width+'px',async({page},info)=>{
+ await page.setViewportSize({width,height:width===320?568:844});
+ await ready(page,'m',false);
+ await page.evaluate(async()=>{
+  state.p.equipment=[1];
+  state.trainingHistory=[{date:dateKey(),type:'full',origin:'custom',minutes:37,items:[{id:'bp',sets:[{reps:8,weight:14,done:true}]}]}];
+  await save();xpPersonalNavigate('training');
+ });
+ const hero=page.locator('#xpPremiumTraining'),dock=page.locator('#studioChrome nav');
+ const back=page.getByRole('button',{name:'Zurück',exact:true}).first();
+ const button=name=>hero.getByRole('button',{name,exact:true});
+ const prior=await canonical(page),start=hero.locator('[data-plan-start]');
+ await expect(start).toBeInViewport({ratio:1});
+ expect((await start.boundingBox()).y+(await start.boundingBox()).height).toBeLessThanOrEqual((await dock.boundingBox()).y);
+ await expect(page.getByRole('heading',{name:'Dein Training.'})).toHaveCount(1);
+ await expect(page.locator('#fitlab-scene')).toHaveCSS('position','fixed');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+ const shot=name=>page.screenshot({path:info.outputPath(name+'-'+width+'.jpg'),type:'jpeg',quality:85,animations:'disabled'});
+ await shot('start');
+ await button('Studio').click();await expect(button('Studio')).toHaveAttribute('aria-pressed','true');
+ expect((await canonical(page)).p).toEqual(prior.p);
+ await button('Ausstattung ändern').click();
+ const dialog=page.getByRole('dialog');
+ await expect(dialog.getByLabel('Hantelbank',{exact:true})).toBeChecked();
+ await dialog.getByLabel('Hantelbank',{exact:true}).uncheck();
+ await dialog.getByRole('button',{name:'Speichern'}).click();await expect(dialog).toHaveCount(0);
+ expect((await canonical(page)).p.equipment).toEqual([1]);
+ await button('Zuhause').click();await button('Ausstattung ändern').click();
+ await expect(dialog.getByLabel('Hantelbank',{exact:true})).not.toBeChecked();
+ await expect(dialog.getByLabel('Kurzhanteln',{exact:true})).toBeChecked();
+ await dialog.getByLabel('Trainingsmatte',{exact:true}).check();
+ await dialog.getByRole('button',{name:'Speichern'}).click();
+ await expect.poll(async()=>(await canonical(page)).p.equipment).toEqual([1,7]);
+ await button('Studio').click();await button('Ausstattung ändern').click();
+ await expect(dialog.getByLabel('Hantelbank',{exact:true})).not.toBeChecked();
+ await dialog.getByRole('button',{name:'Abbrechen'}).click();
+ await hero.locator('.training-links').scrollIntoViewIfNeeded();
+ await shot('woche');expect(await page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+ for(const [label,selector] of [['Trainingsplan','#trainingout'],['Freies Training','#xpMusclePanel'],['Übungsbibliothek','#xp3AtlasSearch'],['Trainingshistorie','[data-training-history-title]']]){
+  await button(label).click();await expect(page.locator(selector).first()).toBeVisible();
+  await back.click();await expect(start).toBeVisible();
+ }
+ const expected=await page.evaluate(()=>makePlan(state.p)[selectedTrainingDay??xpPlanIndex(makePlan(state.p))].items.map(i=>i.id));
+ await start.click();await expect(page.locator('#xpPremiumWorkout')).toBeVisible();
+ const draft=(await canonical(page)).trainingDraft;
+ expect(draft.items.map(i=>i.id)).toEqual(expected);expect(draft.setting.place).toBe('gym');
+ await dock.getByRole('button',{name:'Training',exact:true}).click();
+ await page.locator('#fitlab-confirmation [data-accept]').click();
+ await expect(button('Ausstattung ändern')).toBeDisabled();await expect(button('Zuhause')).toBeDisabled();
+ await button('Trainingshistorie').click();
+ await expect(page.locator('#xpTrainingReadHistory')).toContainText('37 Min.');
+ await back.click();await expect(button('Training fortsetzen')).toBeVisible();
+ await page.goto('/?bereich=training');
+ await expect(button('Studio')).toHaveAttribute('aria-pressed','true');
+ await button('Training fortsetzen').click();await expect(page.locator('#xpPremiumWorkout')).toBeVisible();
+ expect((await canonical(page)).trainingDraft).toEqual(draft);
+ expect((await canonical(page)).trainingHistory).toEqual(prior.trainingHistory);
 });

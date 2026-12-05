@@ -34,6 +34,48 @@
    }
   });
   if(appNav)dockObserver.observe(appNav);
+  function editGear(){
+   const {place,equipment:ids,labels}=api.trainingSettings();
+   const dialog=document.createElement('dialog');
+   dialog.className='training-gear-sheet';
+   dialog.setAttribute('aria-labelledby','training-gear-title');
+   dialog.innerHTML=`<form><h2 id="training-gear-title">Ausstattung · ${place==='home'?'Zuhause':'Studio'}</h2><p>Wähle die Geräte für diesen Trainingsort. Ohne Auswahl trainierst du mit Körpergewicht.</p>
+    <div>${labels.slice(1).map((name,i)=>`<label><input type="checkbox" value="${i+1}" ${ids.includes(i+1)?'checked':''}> ${safe(name)}</label>`).join('')}</div>
+    <p role="status"></p><footer><button type="button">Abbrechen</button><button type="submit">Speichern</button></footer></form>`;
+   document.body.append(dialog);dialog.showModal();
+   dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+   dialog.querySelector('button').onclick=()=>dialog.close();
+   dialog.querySelector('form').onsubmit=async event=>{
+    event.preventDefault();const submit=dialog.querySelector('[type=submit]');submit.disabled=true;
+    const values=[...dialog.querySelectorAll('input:checked')].map(el=>Number(el.value));
+    if(await api.saveTrainingGear(place,values,{place,equipment:ids}))dialog.close();
+    else{dialog.querySelector('[role=status]').textContent='Speichern nicht möglich. Bitte Ausstattung erneut öffnen.';submit.disabled=false;}
+   };
+  }
+  function trainingLanding(week,model){
+   const {complete,total,days,index,title,start,workout}=model;
+   const {place,gate}=api.trainingSettings();
+   const disabled=gate.hasDraft?'disabled':'';
+   setMarkup(week,`<div class="studio-training-intro"><small>FITNESS LAB · TRAINING STUDIO</small><h2>Dein Training.</h2></div>
+    <div class="studio-next"><small>${gate.hasDraft?'Offenes Training':start?'Dein Workout · '+safe(model.weekday):'Dein nächstes Workout'}</small><h3>${safe(title)}</h3>
+    ${workout?`<dl class="training-totals"><div><dt>Geplante Dauer</dt><dd>${workout.minutes?workout.minutes+' Min.':'–'}</dd></div><div><dt>Übungen</dt><dd>${workout.exercises}</dd></div><div><dt>Sätze</dt><dd>${workout.sets}</dd></div></dl>`:''}
+    ${gate.locked?`<p>${safe(gate.reason)}</p>`:''}
+    ${gate.hasDraft?`<button class="plan-start" data-view="resume">${gate.locked?'Offene Einheit prüfen':'Training fortsetzen'}</button>`:start?`<button class="plan-start" data-plan-start="${start.day}" ${start.enabled?'':'disabled'}>${start.label.includes('Zusatztraining')?'Zusatztraining starten':'Training starten'}</button>`:''}</div>
+    <div class="studio-setting"><h3>Trainingsort</h3><div role="group" aria-label="Trainingsort für diese Einheit">${[['home','Zuhause'],['gym','Studio']].map(([key,label])=>`<button data-place="${key}" aria-pressed="${place===key}" ${disabled}>${label}</button>`).join('')}</div><button data-gear ${disabled}>Ausstattung ändern</button></div>
+    <div class="studio-week"><h3>Deine Trainingswoche</h3>${total?`<div class="week-progress">${meter(complete,total,'Abgeschlossene geplante Einheiten',' / '+total)}<span>Einheiten diese Woche</span></div>`:'<p>Kein aktiver Wochenplan verfügbar.</p>'}
+    <div class="studio-days">${days.map(d=>`<button data-plan-index="${d.index}" aria-label="${d.label} · ${d.index<0?'Ruhetag':d.done?'Abgeschlossen':'Geplant'}" aria-pressed="${d.index>=0&&d.index===index}" ${d.index<0||gate.hasDraft?'disabled':''}>${d.label}<span aria-hidden="true">${d.done?'✓':d.index<0?'–':'○'}</span></button>`).join('')}</div></div>
+    <div class="training-links">${[['plan','Trainingsplan'],['free','Freies Training'],['atlas','Übungsbibliothek'],['history','Trainingshistorie']].map(([key,label])=>`<button data-view="${key}" ${['plan','free'].includes(key)?disabled:''}>${label}<span aria-hidden="true">›</span></button>`).join('')}</div>`);
+   week.onclick=event=>{
+    const button=event.target.closest('button');
+    if(!button||button.disabled)return;
+    const d=button.dataset;
+    if(d.planStart!==undefined)api.startPlanDay(Number(d.planStart));
+    if(d.planIndex!==undefined)api.selectPlanDay(Number(d.planIndex));
+    if(d.view)api.openTrainingView(d.view);
+    if(d.place)api.changeTrainingPlace(d.place);
+    if(d.gear!==undefined)editGear();
+   };
+  }
   let observedSteps;
   function sync(){
    const {area,sex,exercise}=api.context();
@@ -51,8 +93,12 @@
     const anchor=document.getElementById('xpTrainingChoice');
     if(!anchor)return;
     const week=appendBefore(anchor,'xpPremiumTraining');
-    const {complete,total,days,index,title,workout,start}=api.trainingWeek();
+    const model=api.trainingWeek();
+    const {complete,total,days,index,title,workout,start}=model;
     week.toggleAttribute('data-premium-entry',premiumEntry);
+    if(premiumEntry&&body.dataset.trainingView==='home'){
+     trainingLanding(week,model);return;
+    }
     anchor.toggleAttribute('data-same-start',!!start&&anchor.querySelector('[data-today-start]')?.dataset.todayStart===String(start.day));
     setMarkup(week,`<div class="plan-hero"><div class="plan-photo" aria-hidden="true"></div>
      <div class="plan-brand">╫ FITNESS LAB</div><div class="plan-intro"><small>PREMIUM TRAINING</small><h2>Dein Training.</h2><p>Jede Wiederholung bringt dich weiter.</p></div>
