@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-b43005f845178948ab5f",
+  "id": "4.0-f79e4ae5e16959516093",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -98,7 +98,7 @@ const RELEASE={
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
     "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
-    "premium/studios.js": "sha256-bnBkENX4HPtKscOVfm1mApX7stM38j3ocC6oO05ZOTM=",
+    "premium/studios.js": "sha256-fF2RH+JFP8wW0oZC5BkSQ3whRGWtbmXyqle5B1jAjP0=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
     "unified-premium.css": "sha256-04FFcFm8l1tts33VWsyuef1CHoSeRsZsozYNoXjEmg4=",
     "unified-premium.js": "sha256-sPIVWniTnOYLDtOYCADSDJwdCw3Bfp2mACD4hC22GAU="

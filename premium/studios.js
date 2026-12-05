@@ -103,7 +103,11 @@ window.fitLabStudios=(()=>{
      };
      root.querySelectorAll('[data-route]').forEach(button=>button.onclick=()=>navigate(button.dataset.route));
     }else if(route==='recovery'){
-     $('[data-route=coach]').onclick=()=>navigate('coach');
+     $('[data-route=coach]').onclick=async()=>{
+      if(working)return;
+      if(dirty&&!await xpConfirm('Ungespeicherte Eingaben in dieser Ansicht können verloren gehen.',{title:'Ansicht verlassen?',action:'Ansicht wechseln'}))return;
+      if(host===owner&&!working)navigate('coach');
+     };
      const sleep=$('#sleep');
      const readForm=selector=>{const button=$(selector+' [aria-pressed=true]');return button?Number(button.textContent):null;};
      function refresh(fill){
