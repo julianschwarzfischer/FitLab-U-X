@@ -3269,3 +3269,54 @@ test('24A follows local midnight and resume, preserves dated portions and legacy
   await expect(studio.locator('.day small')).toContainText('28.');
   expect((await canonical(page)).log).toEqual(saved.log);
 });
+
+for(const width of [320,390])test('24B.3 journal touch targets and booking above the dock at '+width+'px',async({page},info)=>{
+ await page.setViewportSize({width,height:width===320?568:844});
+ await ready(page,'m',false);
+ await page.locator('fitlab-personal-dashboard').getByRole('link',{name:'Deine Ernährung öffnen'}).click();
+ const studio=page.locator('fitlab-food-studio'),dialog=studio.getByRole('dialog');
+ const dock=page.locator('#studioChrome nav'),book=studio.getByRole('link',{name:/Mahlzeit eintragen/});
+ await expect(book).toBeVisible();
+ const label='Vollkornbrot mit Sonnenblumenkernen';
+ await page.evaluate(async n=>{
+  state.log[dateKey()]=[{n,g:100,k:172,p:10,c:24,f:4,meal:meals[0],_fid:xpAId()}];
+  await save();render();
+ },label);
+ const row=studio.locator('.journal-row').filter({hasText:label}),edit=row.locator('[data-edit]'),remove=row.locator('[data-delete]');
+ const [entry,nav,pen,bin]=await Promise.all([book,dock,edit,remove].map(el=>el.boundingBox()));
+ console.log(JSON.stringify({width,entry,nav,pen,bin}));
+ expect(entry.y).toBeGreaterThanOrEqual(0);
+ expect(entry.y+entry.height).toBeLessThanOrEqual(nav.y);
+ for(const box of [pen,bin]){expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);}
+ expect(pen.x+pen.width).toBeLessThanOrEqual(bin.x);
+ const shot=name=>page.screenshot({path:info.outputPath(name+'-'+width+'.jpg'),type:'jpeg',quality:88,animations:'disabled'});
+ await shot('einstieg');
+ await book.tap();
+ await dialog.getByRole('searchbox').fill('Haferflocken');
+ await dialog.getByRole('button',{name:'Haferflocken, trocken'}).tap();
+ await dialog.getByLabel('Menge in Gramm').fill('137');
+ await dialog.getByRole('button',{name:'Zurück',exact:true}).tap();
+ await dialog.getByRole('button',{name:'Weiter bearbeiten'}).tap();
+ await expect(dialog.getByLabel('Menge in Gramm')).toHaveValue('137');
+ await dialog.getByRole('button',{name:'Eintragen',exact:true}).tap();
+ await expect(studio.locator('.journal-row').filter({hasText:'Haferflocken, trocken'})).toContainText('137 g');
+ await studio.locator('.journal-title').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+ for(const el of [edit,remove])expect(await el.evaluate(b=>{
+  const r=b.getBoundingClientRect();
+  return r.bottom<=document.querySelector('#studioChrome nav').getBoundingClientRect().top&&r.left>=0&&r.right<=innerWidth&&b.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b;
+ })).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await shot('journal');
+ await edit.tap();
+ await dialog.getByLabel('Menge in Gramm').fill('75');
+ await dialog.getByRole('button',{name:'Änderung speichern'}).tap();
+ await expect(row).toContainText('75 g');
+ await remove.tap();
+ await dialog.getByRole('button',{name:'Zurück',exact:true}).tap();
+ await expect(row).toContainText('75 g');
+ await remove.tap();
+ await dialog.getByRole('button',{name:'Bestätigen'}).tap();
+ await expect(row).toHaveCount(0);
+ const entries=await page.evaluate(async()=>(await xpIDBRead()).log[dateKey()]);
+ expect(entries.map(item=>[item.n,item.g])).toEqual([['Haferflocken, trocken',137]]);
+});

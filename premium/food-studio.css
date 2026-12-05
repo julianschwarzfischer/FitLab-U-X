@@ -50,7 +50,7 @@ dialog [data-grams][aria-pressed=true]{color:#142015;background:#a6b69b;border-c
 .limits b,.limits .remaining b{font-size:17px}
 main>.water{background:#152019aa}
 .energy-note{font-size:12px;line-height:1.5;color:#dadfce}
-.balance-action{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#e5efcc;font-weight:650}
+.balance-action{background:#c4d7a8;border-radius:12px;padding:0 16px;display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:#172117;font-weight:650}
 
 dialog.sheet{max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#263325f4,#121d18f2);border-color:#dbe5cc44;box-shadow:0 -16px 70px #080f0b66;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 dialog::backdrop{background:#0b130e66}
@@ -106,7 +106,7 @@ dialog::backdrop{background:#0b130e66}
 .journal-macros{margin:0 0 6px;color:#d9ddcb;font-size:12px}
 .journal-row{display:flex;align-items:center;gap:3px;border-top:1px solid #d4d7b519;font-size:14px;min-height:44px}
 .journal-row span{flex:1;overflow-wrap:anywhere}.journal-row small{white-space:nowrap;font-variant-numeric:tabular-nums}
-.journal-row button{min-width:27px;padding:2px;border:0;color:#c5cfb6;background:transparent}
+.journal-row button{flex:0 0 44px;min-height:44px;scroll-margin-bottom:calc(var(--studio-dock-height,64px) + 8px);padding:2px;border:0;color:#c5cfb6;background:transparent}
 .meal .journal-dish{background:#46503c68;border-radius:9px;padding:0 9px}
 .meal .journal-dish summary{display:list-item;align-content:center;font-weight:600;overflow-wrap:anywhere}
 .meal .meal-options{padding:0;background:transparent}.meal-options summary{font-size:11px}
