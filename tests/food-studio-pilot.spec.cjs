@@ -194,7 +194,7 @@ test('Food Studio keeps manual EAN and photo controls after denied camera permis
  await expect(studio.getByRole('dialog',{name:'Lebensmittel erfassen'})).toBeVisible();
 });
 
-test('Food Studio manages custom food, saved meals, recipes, prior day, targets and day confirmation',async({page})=>{
+test('Food Studio manages custom food, saved meals, recipes, prior day, targets and partial days',async({page})=>{
  await page.goto('/?pilot=food-studio');
  const studio=page.locator('fitlab-food-studio'),dialog=studio.getByRole('dialog');
  const read=()=>page.evaluate(()=>xpIDBRead());
@@ -212,9 +212,8 @@ test('Food Studio manages custom food, saved meals, recipes, prior day, targets 
  await dialog.getByLabel('Name').fill('Pilotmahlzeit');
  await dialog.getByRole('button',{name:'Speichern',exact:true}).click();
  await expect.poll(async()=> (await read()).mealFavorites14?.[0]?.name).toBe('Pilotmahlzeit');
- await studio.getByRole('link',{name:'Tag prüfen und bestätigen'}).click();
- await dialog.getByRole('button',{name:'Bestätigen'}).click();
- await expect.poll(async()=> (await read()).coach.days[day]?.complete).toBe(true);
+ await expect(studio.locator('[href="#complete"]')).toHaveCount(0);
+ await expect(studio.locator('[data-bookings]')).toHaveText('Teilweise erfasst');
  const manage=studio.getByRole('link',{name:'Tagebuch verwalten'});
  await manage.click();
  await dialog.getByText('Trinkmenge buchen',{exact:true}).click();

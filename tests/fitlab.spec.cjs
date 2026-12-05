@@ -928,14 +928,16 @@ test('Evolution 2.2 distinguishes missing, zero, partial and confirmed and reope
   await expect(page.locator('#xp21DiaryStatus')).toContainText('Gespeichert');
   await expect(quality).toContainText('Teilweise erfasst');
   await expect(quality).toContainText('0 kcal erfasst');
-  await quality.getByRole('button',{name:'Tag als vollständig bestätigen'}).click();
+  await expect(quality.getByRole('button')).toHaveCount(0);
+  // An explicit confirmation from an older version survives until the first edit.
+  await page.evaluate(async day=>{
+    coachData().days[day]={...Object.fromEntries(coachFields.map(([key])=>[key,null])),complete:true};
+    await save();render();
+  },day);
   await expect(quality).toContainText('Vollständig bestätigt');
-  await expect.poll(async()=>(await canonical(page)).coach.days[day].complete).toBe(true);
   await addMeal(page,'Spätere gültige Ergänzung',100);
   await expect(quality).toContainText('Teilweise erfasst');
   expect((await canonical(page)).coach.days[day].complete).toBe(false);
-  await quality.getByRole('button',{name:'Tag als vollständig bestätigen'}).click();
-  await expect(quality).toContainText('Vollständig bestätigt');
   await page.locator('[data-nutdelete]').last().click();
   await page.getByRole('dialog',{name:'Tagebucheintrag löschen'}).getByRole('button',{name:'Löschen',exact:true}).click();
   await expect(quality).toContainText('Teilweise erfasst');
@@ -3205,4 +3207,65 @@ for(const width of [320,390])test('Training Studio 22B at '+width+'px',async({pa
  await button('Training fortsetzen').click();await expect(page.locator('#xpPremiumWorkout')).toBeVisible();
  expect((await canonical(page)).trainingDraft).toEqual(draft);
  expect((await canonical(page)).trainingHistory).toEqual(prior.trainingHistory);
+});
+
+test('24A follows local midnight and resume, preserves dated portions and legacy targets',async({page})=>{
+  await page.clock.install({time:new Date('2026-11-21T23:55:00')});
+  await ready(page,'m',false);
+  await page.evaluate(()=>tab('nutrition'));
+  const studio=page.locator('fitlab-food-studio');
+  const dialog=studio.getByRole('dialog');
+  const day=await page.evaluate(()=>dateKey());
+  const yesterday=await page.evaluate(()=>coachDate(-1));
+  await page.evaluate(async({day,yesterday})=>{
+    const row={n:'Testmahlzeit',meal:meals[0],source:'Eigene Angabe',k:172,p:10,c:24,f:4,g:100};
+    state.log[day]=[{...row,_fid:xpAId()}];
+    state.log[yesterday]=[{...row,_fid:xpAId()}]; // Older diary without a target snapshot.
+    await save();render();
+  },{day,yesterday});
+  const original=await canonical(page);
+  expect(original.dayTargets[day].k).toBeGreaterThan(0);
+  expect(original.dayTargets[yesterday]).toBeUndefined();
+  await expect(studio.locator('[data-goal]')).toContainText('kcal');
+  await studio.getByRole('button',{name:'Bearbeiten'}).click();
+  await dialog.getByLabel('Menge in Gramm').fill('150');
+  await page.clock.fastForward('06:00');
+  const next=await page.evaluate(()=>dateKey());
+  expect(next).not.toBe(day);
+  await expect(dialog.getByLabel('Menge in Gramm')).toHaveValue('150');
+  await dialog.getByRole('button',{name:'Änderung speichern'}).click();
+  await expect(studio.locator('.day strong')).toHaveText('Heute');
+  await expect(studio.locator('[data-bookings]')).toHaveText('Noch keine Aufnahme erfasst');
+  let saved=await canonical(page);
+  expect(saved.log[day]).toEqual([{...original.log[day][0],g:150,fiber:null}]);
+  expect(saved.log[next]).toBeUndefined();
+  expect(saved.dayTargets).toEqual(original.dayTargets);
+  expect(saved.coach?.days?.[day]?.complete).toBeFalsy();
+  await studio.getByRole('link',{name:'Vortag'}).click();
+  await expect(studio.locator('[data-intake]')).toHaveText('258');
+  await expect(studio.locator('.mini-meter strong').first()).toContainText('15');
+  await expect(studio.locator('[data-goal]')).toContainText('kcal');
+  await page.clock.setSystemTime(new Date('2026-11-25T10:00:00'));
+  await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  await expect(studio.locator('.day small')).toHaveText(day);
+  await studio.getByRole('link',{name:'Vortag'}).click();
+  await expect(studio.locator('[data-goal]')).toHaveText('–');
+  await expect(studio.locator('[data-intake]')).toHaveText('172');
+  await studio.getByRole('button',{name:'Bearbeiten'}).click();
+  await dialog.getByLabel('Menge in Gramm').fill('50');
+  await dialog.getByRole('button',{name:'Änderung speichern'}).click();
+  await expect(studio.locator('[data-intake]')).toHaveText('86');
+  await page.reload();
+  await page.waitForFunction(()=>xpIDBReady);
+  saved=await canonical(page);
+  expect(saved.dayTargets).toEqual(original.dayTargets);
+  expect(saved.log[yesterday]).toEqual([{...original.log[yesterday][0],g:50,fiber:null}]);
+  await page.evaluate(()=>tab('nutrition'));
+  await page.clock.setSystemTime(new Date('2026-11-27T09:00:00'));
+  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  await expect(studio.locator('.day strong')).toHaveText('Heute');
+  await expect(studio.locator('.day small')).toContainText('27.');
+  await page.clock.fastForward('15:01:00');
+  await expect(studio.locator('.day small')).toContainText('28.');
+  expect((await canonical(page)).log).toEqual(saved.log);
 });

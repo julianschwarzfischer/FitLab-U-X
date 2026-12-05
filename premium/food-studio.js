@@ -61,6 +61,7 @@ window.fitLabFoodStudio=(()=>{
   host.toggleAttribute('data-shared-nav',!!document.getElementById('studioChrome'));
   const css=document.createElement('link');css.rel='stylesheet';css.href='premium/food-studio.css';root.append(css);
   let date=shell.date(),model,stopCamera=()=>{},ingredientDraft=[];
+  let followToday=date===shell.today();
   let recipes=new Map(),lastMeals;
   const $=selector=>root.querySelector(selector);
   const status=(message)=>{const area=$('dialog[open] [role=status]')||$('[data-status]');if(area)area.textContent=message;};
@@ -73,6 +74,7 @@ window.fitLabFoodStudio=(()=>{
   }
   function update(){
    if(!$('main'))return;
+   if(followToday&&!$('dialog[open]'))date=shell.today();
    model=port.read(date);
    const {used,target,day,rows,fiber,fiberTarget,water,waterGoal}=model;
    $('.day strong').textContent=date===model.today?'Heute':dateLabel.format(new Date(date+'T00:00:00Z'));
@@ -104,7 +106,7 @@ window.fitLabFoodStudio=(()=>{
    hydration.firstChild.textContent=(water/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l ';
    hydration.querySelector('small').textContent='von '+(waterGoal/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l';
    $('.water .track i').style.width=Math.min(100,water/waterGoal*100)+'%';
-   $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${unchecked?'Ballaststoffe ungeprüft':fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':''}`;
+   $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${unchecked?'Ballaststoffe ungeprüft':fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?(target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':'<p>Bei der ersten Buchung gespeichert: '+fmt(day.target.k)+' kcal · '+fmt(day.target.protein)+' g Protein · '+fmt(day.target.carbs)+' g Kohlenhydrate · '+fmt(day.target.fat)+' g Fett. Aktuelle Zielempfehlung pausiert.</p>'):''}`;
    const html=model.meals.map((meal,index)=>mealCard(rows.filter(row=>row.meal===meal),meal,index,model.uncheckedIds,recipes)).join('');
    if(html!==lastMeals){
     const cards=$('[data-meals]');
@@ -129,13 +131,14 @@ window.fitLabFoodStudio=(()=>{
    dialog.goBack=()=>{dialog.restoreParent=true;dialog.close();};
    back.onclick=dialog.goBack;
    dialog.addEventListener('cancel',event=>{event.preventDefault();if(!back.disabled)back.click();});
-   dialog.addEventListener('close',()=>{dialog.remove();stopCamera();update();
+   dialog.addEventListener('close',()=>{dialog.remove();stopCamera();
     if(dialog.restoreParent&&parent&&host.isConnected){
      parent.removeAttribute('open');root.append(parent);parent.showModal();
      trigger?.focus({preventScroll:true});parent.scrollTop=parent.savedScroll;
     }else{
      previous?.focus({preventScroll:true});if(host.isConnected)window.scrollTo({top:returnY,behavior:'instant'});
-    }});
+    }
+    update();});
    root.append(dialog);dialog.showModal();
    return dialog;
   }
@@ -324,7 +327,7 @@ window.fitLabFoodStudio=(()=>{
   }
   function pickDate(){
    const dialog=sheet('Datum wählen',`<label>Datum<input type="date" value="${date}"></label>`);
-   dialog.querySelector('input').onchange=event=>{if(event.target.value){date=event.target.value;dialog.close();update();}};
+   dialog.querySelector('input').onchange=event=>{if(event.target.value){date=event.target.value;followToday=date===shell.today();dialog.close();update();}};
   }
   function confirmation(title,message,handler){
    const dialog=sheet(title,`<p>${escape(message)}</p>${buttons('Bestätigen','confirm')}`);
@@ -354,12 +357,11 @@ window.fitLabFoodStudio=(()=>{
    if(button.dataset.copy!==undefined){void action('food.copy',{date,meal:model.meals[button.dataset.copy]});return;}
    const dest=button.getAttribute('href').slice(1);
    if(['previous','next'].includes(dest)){
-    const day=new Date(date+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+(dest==='next'?1:-1));date=day.toISOString().slice(0,10);update();
+    const day=new Date(date+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+(dest==='next'?1:-1));date=day.toISOString().slice(0,10);followToday=date===shell.today();update();
    }else if(dest==='date')pickDate();
    else if(dest==='manual')entry(null,meal);
    else if(['search','scan','favorites'].includes(dest))search(meal,dest);
    else if(dest==='water')void action('water.change',{date,delta:250});
-   else if(dest==='complete')confirmation('Tagesabschluss',model.day.confirmed?'Bestätigung zurücknehmen?':'Bestätige ausschließlich vollständig erfasste Tage.',()=>action('day.confirm',{date,checked:!model.day.confirmed}));
    else if(dest==='manage')manage();
    else if(dest!=='top')shell.navigate(dest==='dashboard'?'today':dest);
   });

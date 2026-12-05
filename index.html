@@ -1177,7 +1177,6 @@ function recoveryHTML(){
 }
 function weeklyHTML(){return `<details><summary>Dein Wochenbericht</summary>${xp22WeekMarkup()}</details>`;}
 function adaptiveTrainingHTML(){const gate=xp161aRecoveryGate();if(gate.locked)return '<p>'+esc(gate.reason)+'</p>';let a=coachAnalysis(),p=state.p,plan=makePlan(p),items=new Map();for(let session of plan)for(let item of (session.items||[])){let ex=exBy(item.id);if(ex)items.set(item.id,{item,ex})}return `<details><summary>Adaptive Trainingshinweise</summary><p>${a.poor?'Heute keine Steigerung: Erholung priorisieren.':'Trainingsanpassungen sind Vorschläge, keine automatischen Planänderungen.'}</p>${[...items.values()].map(({item,ex})=>{let prior=latest(ex[0]);let hint=a.poor?'Belastung heute nicht steigern.':suggestion(prior,item,ex);return hint?`<p><b>${esc(ex[1])}</b><br>${esc(hint)}</p>`:''}).join('')||'<p>Noch keine geeigneten Vergleichsdaten für konkrete Übungsempfehlungen.</p>'}</details>`}
-async function markNutrition(d,checked){if(!xpADate(d)||d>dateKey()||(checked&&!coachDayValid16(state,d)))return;let days=coachData().days,x=days[d]||Object.fromEntries(coachFields.map(([k])=>[k,null]));x.complete=checked;days[d]=x;let ok=await save();if(!ok)x.complete=!checked;render();return ok}
 
 
 function recordDecision(kind,change,reason){let c=coachData();if(!Array.isArray(c.decisions))c.decisions=[];c.decisions.push({date:new Date().toISOString(),kind,change,reason});c.decisions=c.decisions.slice(-100)}
@@ -2497,10 +2496,9 @@ function xp22DayQuality(date){
  const day=xp22Day(date),target=xp22Target(date);
  const message=day.rows?day.valid?`${fmt(day.sum.k,0)} kcal erfasst`:'Widersprüchliche Einträge. Von Auswertungen ausgeschlossen.':'Noch keine Mahlzeit erfasst. Die Zufuhr ist unbekannt.';
  const goal=date===dateKey()&&day.target&&!target?'Das gespeicherte frühere Ziel dient heute nicht als Empfehlung. Bitte Angaben prüfen.':day.target?`Tagesziel ${fmt(day.target.k,0)} kcal · bei der ersten Buchung gespeichert. Änderungen am Profil gelten für neue Tage.`:target?(day.rows?'Aktuelles Profilziel · kein historisches Ziel für diesen Tag gespeichert.':'Aktuelles Profilziel · wird bei der ersten Buchung gespeichert.'):'Historisches Ziel nicht belegt. Ist-Werte bleiben sichtbar.';
- const canConfirm=day.valid&&date<=dateKey();
  const actualMacros=day.valid&&!target?`<p>Erfasst: ${fmt(day.sum.p,1)} g Protein · ${fmt(day.sum.c,1)} g Kohlenhydrate · ${fmt(day.sum.f,1)} g Fett</p>`:'';
  return `<section class="xp22Day" aria-label="Erfassungsstatus"><strong>${day.label}</strong><p>${message}</p>${actualMacros}<small>${goal}</small>
- ${canConfirm||day.confirmed?`<button type="button" class="secondary" onclick="markNutrition('${date}',${!day.confirmed})">${day.confirmed?'Bestätigung zurücknehmen':'Tag als vollständig bestätigen'}</button>`:''}</section>`;
+</section>`;
 }
 function xp22Week(offset,s=state){
  const keys=Array.from({length:7},(_,i)=>coachDate(i-7+offset)),digits=new Set(keys);
@@ -2567,7 +2565,7 @@ function xp22WeekMarkup(){
  const recovery=recovery504(),advice=xp15Advice();
  const issue=safetyAdvice()||((recovery.today||recovery.repeated||loadReview(state)||advice.action.startsWith('coachDestination('))?advice:trendAdvice());
  const positive=issue?'':xp22WeekInsight(a,b);
- const next=tr&&(recovery.today||recovery.repeated)?'Heute Erholung einplanen.':en&&a.qualified<3?'Dokumentiere Mahlzeiten und bestätige vollständig erfasste Tage.':a.recovery<3?'Ergänze Check-ins für ein besseres Bild von Schlaf und Tagesform.':'Halte deinen Rhythmus und prüfe die Entwicklung über mehrere Wochen.';
+ const next=tr&&(recovery.today||recovery.repeated)?'Heute Erholung einplanen.':en&&a.qualified<3?'Ergänze fehlende Mahlzeiten und prüfe die Portionsmengen.':a.recovery<3?'Ergänze Check-ins für ein besseres Bild von Schlaf und Tagesform.':'Halte deinen Rhythmus und prüfe die Entwicklung über mehrere Wochen.';
  return `<section class="xpCard xp22Week" data-evo22-week><h3>Dein Wochenrückblick</h3><p class="xp22Period">${dateDE(a.keys[0])} – ${dateDE(a.keys.at(-1))} · die letzten 7 abgeschlossenen Tage</p>
  <div class="xp22Focus"><strong>${positive?'Dein Fortschritt':'Dein nächster Schritt'}</strong><p>${esc(issue?.body||positive||next)}</p>${issue?'<button class="secondary" onclick="'+esc(issue.action)+'">'+esc(issue.label)+'</button>':''}${positive?`<small>Nächster Schritt: ${next}</small>`:''}</div>
  ${en?`<details open><summary>Ernährung & Tagesziele</summary><p class="xp23Coverage"><span>${a.logged}/7 Tage mit Mahlzeiten · </span><span>${a.qualified}/7 vollständig bestätigt und plausibel · </span><span>${a.scored}/7 mit belegtem Ziel</span>${b.logged?' · Vorwoche: '+b.logged+'/7 protokolliert':''}.</p><ul>${metrics}</ul><small>Zielvergleiche nutzen nur bestätigte, plausible Tage mit historischem Ziel. Pp. bedeutet Prozentpunkte. Prozentwerte sind Mittelwerte der jeweiligen Tagesquoten. Für einen Wochenvergleich braucht es mindestens drei passende Tage je Woche.</small></details>`:''}
@@ -2602,7 +2600,7 @@ xp15Advice=function(){
   gain:'Prüfe, ob sich dokumentierte Trainingsleistungen und Körpergewicht über mehrere Wochen entwickeln.',
   maintain:'Vergleiche deinen Rhythmus über mehrere Wochen, bevor du das Erhaltungsziel änderst.'}[direction];
  return {title:progress?'Deine Woche entwickelt sich':gap?'Deine Woche braucht mehr Daten':'Dein Verlauf im Blick',
-  body:progress||(gap?'Bestätige vollständig erfasste Ernährungstage. Einzelne Mahlzeiten zeigen keine Tageszufuhr.':next),
+  body:progress||(gap?'Prüfe deine erfassten Mahlzeiten und Portionsmengen. Einzelne Mahlzeiten zeigen keine Tageszufuhr.':next),
   action:gap&&!progress?"coachDestination('food','"+(now.days.filter(d=>d.rows&&!d.confirmed).at(-1)?.date||dateKey())+"')":"tab('progress')",label:gap&&!progress?'Tagesbilanz ansehen':'Wochenrückblick ansehen',
   why:'Der Coach bewertet dokumentierte Tage und berücksichtigt Erholung und Trainingsplan vorrangig. Ziele ändern sich nur über deine Einstellungen.'};
 };
@@ -3305,9 +3303,6 @@ const studioCommands={
   if(!Number.isFinite(goal)||goal<250||goal>10000)return {status:'invalid'};
   state.waterGoal=goal;const ok=await save();render();return studioResult(ok);
  },
- async 'day.confirm'({date,checked}){
-  return xpADate(date)&&typeof checked==='boolean'?studioResult(await markNutrition(date,checked)):{status:'invalid'};
- },
  async 'food.copy'({date,meal}){
   if(!xpADate(date)||(meal!==null&&!meals.includes(meal)))return {status:'invalid'};
   const previous=new Date(date+'T12:00:00');previous.setDate(previous.getDate()-1);
@@ -3336,11 +3331,28 @@ function studioSync(){
   const port=createDiaryPort({read:studioRead,commands,subscribe(listener){
    studioListeners.add(listener);return ()=>studioListeners.delete(listener);
   }});
-  studioScreen=fitLabFoodStudio.create(port,{navigate:studioNavigate,decodeImage,date:()=> $('date').value||dateKey()});
+  studioScreen=fitLabFoodStudio.create(port,{navigate:studioNavigate,decodeImage,today:dateKey,date:()=> $('date').value||dateKey()});
  }
  if(!studioScreen.isConnected)document.body.append(studioScreen);
  for(const listener of studioListeners)listener();
 }
+// Calendar transitions update the view only. Resume handles a suspended PWA.
+let nutritionCalendarDate=dateKey(),nutritionMidnightTimer;
+function syncNutritionCalendar(){
+ clearTimeout(nutritionMidnightTimer);
+ const now=new Date(),today=dateKey(now),midnight=new Date(now);
+ midnight.setHours(24,0,0,0);
+ nutritionMidnightTimer=setTimeout(syncNutritionCalendar,midnight-now);
+ if(today===nutritionCalendarDate)return;
+ const previous=nutritionCalendarDate;
+ nutritionCalendarDate=today;
+ if($('date').value===previous&&!editEntry&&!$('foodname').value&&!xp22ReadPortion())
+  $('date').value=today;
+ if(xpIDBReady&&!$('nutrition').classList.contains('hidden'))render();
+}
+syncNutritionCalendar();
+window.addEventListener('pageshow',syncNutritionCalendar);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncNutritionCalendar();});
 if(xpPersonalQuery.get('ansicht')!=='klassisch'||studioPilot){
  const classicTab=tab,classicRender=render,classicNutrition=xpNutritionOpen;
  tab=function(...args){const result=classicTab.apply(this,args);studioSync();return result};
