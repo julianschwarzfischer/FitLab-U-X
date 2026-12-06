@@ -40,6 +40,9 @@ async function addMeal(page, label, grams) {
   // Do not accept a stale success banner left by the preceding action.
   // One confirmed operation must appear exactly once in authoritative IndexedDB.
   await page.locator('#add').click();
+  await expectMealSaved(page,label,grams);
+}
+async function expectMealSaved(page,label,grams) {
   await expect.poll(async()=>page.evaluate(async({label,grams})=>{
     const record=await xpIDBRead();
     const rows=Object.values(record?.log||{}).flat().filter(x=>x.n===label);
@@ -2390,6 +2393,20 @@ test('Recipe Release shows the R017 notice in the catalog and confirmation befor
  expect(Object.values((await canonical(page)).log).flat()).toHaveLength(0);
 });
 
+async function addStudioMeal(page,label,grams){
+ await page.evaluate(()=>tab('nutrition'));
+ const studio=page.locator('fitlab-food-studio');
+ await studio.getByText('Weitere Tagebuchfunktionen',{exact:false}).click();
+ await studio.getByRole('link',{name:/Eigenes Lebensmittel erfassen/}).click();
+ const form=studio.getByRole('dialog');
+ await form.getByLabel('Name',{exact:true}).fill(label);
+ for(const [key,value] of Object.entries({k:'172',p:'10',c:'24',f:'4',g:String(grams)})){
+  await form.locator('[name='+key+']').fill(value);
+ }
+ await form.getByRole('button',{name:'Eintragen',exact:true}).click();
+ await expectMealSaved(page,label,grams);
+}
+
 test('Central Safety agrees across the baseline plan, recipes, coach and training and reopens after correction',async({page})=>{
  await ready(page,'m',false);
  await confirmNutrition(page);
@@ -2429,7 +2446,7 @@ test('Central Safety agrees across the baseline plan, recipes, coach and trainin
  await nutrition.getByRole('dialog').getByRole('button',{name:'Bestätigen'}).click();
  await expect(nutrition.getByText('Zutaten im Tagebuch gespeichert.')).toBeVisible();
  await nutrition.getByRole('link',{name:/Tagebuch/}).click();
- await addMeal(page,'Manuelles Tagebuch während Schutzpause',125);
+ await addStudioMeal(page,'Manuelles Tagebuch während Schutzpause',125);
 
  // A protected day may already contain entries. Only the live budget reopens, never the historic snapshot.
  await page.evaluate(async()=>{Object.assign(state.p,{days:4,minutes:60});await save();render()});
@@ -2476,7 +2493,7 @@ for(const kind of ['scheduled','free']){
    return {draft:!!state.trainingDraft,canonical:!!(await xpIDBRead()).trainingDraft,storageLocked:xpABlocked};
   },kind);
   expect(result).toEqual({draft:false,canonical:false,storageLocked:false});
-  await addMeal(page,'Tagebuch nach verweigertem Start',125);
+  await addStudioMeal(page,'Tagebuch nach verweigertem Start',125);
   expect((await canonical(other)).p.days).toBe(7);
   await other.close();
  });
