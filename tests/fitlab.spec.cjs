@@ -2839,11 +2839,13 @@ test('Immersive rest timer extends, restores remaining time and skips the pause'
  expect((await saved()).end).toBe(end);
  await page.clock.setFixedTime(new Date(end-17000));
  await page.reload();
+ await page.getByRole('button',{name:'Training fortsetzen',exact:true}).click();
  await expect(clock).toHaveText('00:17');
  await panel.getByRole('button',{name:'Weiter'}).click();
  await expect(panel).toBeHidden();
  expect(await saved()).toBeNull();
  await page.reload();
+ await page.getByRole('button',{name:'Training fortsetzen',exact:true}).click();
  await expect(row.getByRole('button')).toHaveAttribute('aria-pressed','true');
  await expect(panel).toBeHidden();
 });

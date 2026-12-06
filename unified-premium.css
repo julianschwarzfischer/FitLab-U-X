@@ -199,6 +199,10 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
   left:0;right:0;max-width:480px;margin:0 auto;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));
   background:#20291e;border-top:1px solid #46543f
  }
+ body[data-premium-area=workout] #xpNextSaveStatus{
+  bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)!important;
+  pointer-events:none
+ }
  html:has(body[data-premium-area=workout]){scroll-padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
  body[data-premium-area=workout] > main{padding-bottom:calc(var(--app-nav-height,70px) + var(--work-steps-height,80px) + 8px)}
 }
