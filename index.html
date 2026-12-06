@@ -1081,6 +1081,7 @@ async function xpPersistWorkout(draft,minutes){
  if(minutes===null){xpWorkoutDialog('Training verworfen','Es wurde kein Historieneintrag angelegt.',null);return;}
  xpWorkoutDialog(result.label,`${titles[draft.type]} · ${result.done}/${result.total} Sätze · ${fmt(minutes,1)} Min.`,'Ergebnis ansehen',()=>{
   $('xpWorkoutDialog').close();
+  if(regularStudios)document.body.dataset.trainingView='history';
   xpShowTrainingHistory(index);
  });
  const dialog=$('xpWorkoutDialog');
