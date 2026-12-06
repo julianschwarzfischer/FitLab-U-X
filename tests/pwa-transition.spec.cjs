@@ -31,13 +31,29 @@ test('installed 3.9.1 survives a 503, updates atomically and rolls back offline'
  let page=await context.newPage();
  const update=()=>page.evaluate(async()=>{
   const reg=await navigator.serviceWorker.ready;
-  return new Promise((resolve,reject)=>{
-   reg.addEventListener('updatefound',()=>{
-    const worker=reg.installing;
-    worker.addEventListener('statechange',()=>{if(['installed','redundant'].includes(worker.state))resolve(worker.state)});
-   },{once:true});
-   reg.update().catch(reject);
-  });
+  // The app also checks for updates on reload. Its updatefound event may
+  // have fired before this observer attaches.
+  let worker;
+  function observe(){worker=reg.installing||reg.waiting||worker;}
+  reg.addEventListener('updatefound',observe);
+  try{
+   observe();
+   if(!worker)await reg.update();
+   observe();
+   if(!worker)throw Error('Update returned without an installing or waiting worker');
+   const terminal=()=>worker.state==='installed'||worker.state==='redundant';
+   if(!terminal())await new Promise(resolve=>{
+    const changed=()=>{
+     if(terminal()){
+      worker.removeEventListener('statechange',changed);
+      resolve();
+     }
+    };
+    worker.addEventListener('statechange',changed);
+    changed();
+   });
+   return worker.state;
+  }finally{reg.removeEventListener('updatefound',observe);}
  });
  const reopen=async()=>{
   await page.close();
@@ -78,6 +94,7 @@ test('installed 3.9.1 survives a 503, updates atomically and rolls back offline'
   await test.step('complete install waits for existing client, then starts 4.0 offline',async()=>{
    broken=false;expect(await update()).toBe('installed');
    await check(null,'3.9.1',data);
+   expect(await update()).toBe('installed'); // Already waiting, with the old client still open.
    await context.setOffline(true);await reopen();await check(build,'4.0',data);
    await context.setOffline(false);await page.reload();await check(build,'4.0',data);
   });
