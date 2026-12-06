@@ -1760,8 +1760,9 @@ test('Evolution 3.2 fresh install previews cockpit before personal data is enter
  expect(empty.p).toMatchObject({weight:'',height:'',age:'',goals:[]});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await first.getByRole('button',{name:/Meinen Weg starten/}).click();
- await expect(page.locator('#xp12Intro .xpFirstSetupHero')).toBeVisible();
- await expect(page.locator('#xp12Intro .xpFirstSetupHero .xpBody')).toHaveCount(1);
+ const identity=page.locator('fitlab-studio[data-route=identity]');
+ await expect(identity.getByRole('heading',{name:/Personal\s*Identity/i})).toBeVisible();
+ await expect(identity.locator('.scene')).toHaveCSS('background-image',/url\(.+\.webp/);
  expect(await canonical(page)).toEqual(empty);
 });
 
@@ -1822,7 +1823,9 @@ test('Full-bleed chapters remain static, edge to edge and uncropped at mobile wi
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  }
  await page.locator('[data-scene="cockpit"] button').click();
- await expect(page.locator('#xp12Intro')).toContainText('SCHRITT 1 VON 4');
+ const identity=page.locator('fitlab-studio[data-route=identity]');
+ await expect(identity.getByRole('heading',{name:/Personal\s*Identity/i})).toBeVisible();
+ await expect(identity.getByRole('heading',{name:'Deine Darstellung'})).toBeVisible();
 });
 
 test('Evolution 3.3 returning PWA user can see the full cinematic story and return without touching data',async({page})=>{
@@ -2028,7 +2031,9 @@ test('Personal Dashboard leaves first-time onboarding available',async({page})=>
  await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
  await expect(page.locator('fitlab-personal-dashboard')).toHaveCount(0);
  await page.getByRole('button',{name:/Meinen Weg starten/}).click();
- await expect(page.locator('#xp12Intro')).toContainText('SCHRITT 1 VON 4');
+ const identity=page.locator('fitlab-studio[data-route=identity]');
+ await expect(identity.getByRole('heading',{name:/Personal\s*Identity/i})).toBeVisible();
+ await expect(identity.getByRole('heading',{name:'Deine Darstellung'})).toBeVisible();
 });
 
 test('Personal Dashboard preserves its approved styling against outer rules',async({page})=>{
