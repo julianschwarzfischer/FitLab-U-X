@@ -770,7 +770,7 @@ function preview(){let g=+$('grams').value;let ok=g>0&&['k','p','c','f'].every(k
 }for(const id of ['grams','fk','fp','fc','ff','fiber14','foodname'])$(id).addEventListener('input',preview);
  for(const id of ['meal','favorite'])$(id).addEventListener('change',xp22RememberPortion);
 // The classic form and the reference-based view share the canonical diary write.
-async function xpDiaryWrite({date,row,edit,favorite,product},ask,onPending){
+async function xpDiaryWrite({date,row,edit,favorite,product,draftKey},ask,onPending){
  if(!xpADate(date)||!validFood(row,true))return {status:'invalid',message:'Bitte vollständige plausible Werte je 100 g und Menge eingeben.'};
  const validation=nutritionCheck141(row);
  if(validation.level==='block')return {status:'invalid',message:validation.message};
@@ -779,7 +779,9 @@ async function xpDiaryWrite({date,row,edit,favorite,product},ask,onPending){
  const list=state.log[date]||[];
  const index=edit?list.findIndex(item=>item._fid===edit.id):-1;
  if(edit&&(edit.date!==date||index<0||!xpAEqual(list[index],edit.original)))return {status:'conflict',message:'Eintrag wurde geändert oder gelöscht. Bitte erneut öffnen.'};
- const x={...row,_fid:edit?.id??xpAId()};
+ const id=edit?.id??(draftKey?'fl2-'+draftKey:xpAId());
+ if(!edit&&list.some(item=>item._fid===id))return {status:'conflict',message:'Diese Portion wurde bereits gebucht.'};
+ const x={...row,_fid:id};
  const origin=edit?.original||product;
  if(origin?.source==='Eigenes Rezept'&&Array.isArray(origin.ingredients)&&origin.yieldGrams>0){
   x.ingredients=xpAClone(origin.ingredients);x.yieldGrams=origin.yieldGrams;
@@ -807,11 +809,13 @@ async function xpDiaryDelete(date,original){
  return {status:ok?'ok':'conflict'};
 }
 $('add').onclick=async()=>{let n=$('foodname').value.trim(),g=+$('grams').value,x={n,g,meal:$('meal').value,source:$('foodform').dataset.source||'Eigene Angabe'};for(const key of ['k','p','c','f'])x[key]=foodValue(key);x.fiber=fiberInput14();if(selectedFood&&image14(selectedFood.image))x.image=selectedFood.image;if(['k','p','c','f'].some(key=>$('f'+key).value==='')){$('fooderror').textContent='Bitte vollständige plausible Werte je 100 g und Menge eingeben.';return}
- const date=$('date').value,editing=!!editEntry,portion=!editing&&xp22ReadPortion();
+ const editing=!!editEntry,portion=!editing&&classicPortionKey&&readPortion(classicPortionKey);
+ if(!editing&&classicPortionKey&&!portion){$('fooderror').textContent='Der Entwurf ist nicht mehr verfügbar.';return;}
+ const date=portion?.date||$('date').value;
  const button=$('add');
  button.disabled=true;
  try{
-  const result=await xpDiaryWrite({date,row:x,edit:editEntry,favorite:$('favorite').checked,product:selectedFood},message=>xpConfirm(message,{title:'Nährwerte bestätigen',action:'Nährwerte übernehmen'}),id=>{if(portion)xp22WritePortion({...portion,bookingId:id})});
+  const result=await xpDiaryWrite({date,draftKey:classicPortionKey,row:x,edit:editEntry,favorite:$('favorite').checked,product:selectedFood},message=>xpConfirm(message,{title:'Nährwerte bestätigen',action:'Nährwerte übernehmen'}),id=>{if(portion)xp22WritePortion({...portion,bookingId:id})});
   if(result.status!=='ok'){$('fooderror').textContent=result.message??'Nicht gespeichert.';return;}
   resetFood();
   if(portion)xp22WritePortion(null);
@@ -2605,24 +2609,33 @@ xp15Advice=function(){
   why:'Der Coach bewertet dokumentierte Tage und berücksichtigt Erholung und Trainingsplan vorrangig. Ziele ändern sich nur über deine Einstellungen.'};
 };
 function xp22PortionKey(){return xp161Namespace+'fitnesslab-unbooked-portion';}
-function studioPortions(){
- try{
-  const saved=JSON.parse(sessionStorage.getItem(xp22PortionKey()));
-  if(!saved)return [];
-  const {studioOthers=[],...first}=saved;
-  return [first,...studioOthers];
- }catch{return [];}
+// Keep each unbooked portion in its own tenant-scoped key. Diary entries
+// continue to use IndexedDB and its transactional, per-row duplicate check.
+function portionStorageKey(key){return xp22PortionKey()+':'+key;}
+function parsePortion(raw){
+ try{return JSON.parse(raw);}catch{return null;}
 }
-function studioWritePortions([first,...others]){
- try{
-  if(first)sessionStorage.setItem(xp22PortionKey(),JSON.stringify(others.length?{...first,studioOthers:others}:first));
-  else sessionStorage.removeItem(xp22PortionKey());
- }catch{}
+function readPortion(key){return parsePortion(localStorage.getItem(portionStorageKey(key)));}
+function studioPortions(){
+ const prefix=portionStorageKey('');
+ return Object.keys(localStorage).filter(key=>key.startsWith(prefix))
+  .map(key=>parsePortion(localStorage.getItem(key)))
+  .filter(d=>d&&typeof d.draftKey==='string'&&xpADate(d.date)&&typeof d.fields?.foodname==='string')
+  .sort((a,b)=>a.createdAt-b.createdAt);
+}
+function putPortion(portion){
+ localStorage.setItem(portionStorageKey(portion.draftKey),JSON.stringify(portion));
 }
 function xp22ReadPortion(){return studioPortions()[0]||null;}
+let classicPortionKey=null;
 function xp22WritePortion(portion){
- const others=studioPortions().slice(1);
- studioWritePortions(portion?[portion,...others]:others);
+ if(!portion){
+  if(classicPortionKey)localStorage.removeItem(portionStorageKey(classicPortionKey));
+  classicPortionKey=null;return;
+ }
+ classicPortionKey??=crypto.randomUUID();
+ const previous=readPortion(classicPortionKey);
+ putPortion({...portion,date:previous?.date??portion.date,draftKey:classicPortionKey,createdAt:previous?.createdAt??Date.now()});
 }
 let restoringPortion=false;
 function xp22RememberPortion(){
@@ -2634,19 +2647,27 @@ function xp22RememberPortion(){
 }
 function xp22RestorePortion(){
  // Recover an interrupted booking against its own IndexedDB row.
- const portions=studioPortions();
- if(portions.some(draft=>draft.bookingId)){
-  const remaining=[];
-  for(const draft of portions){
-   if(!draft.bookingId){remaining.push(draft);continue;}
-   if(state.log?.[draft.date]?.some(row=>row._fid===draft.bookingId))continue;
-   const {bookingId,...unbooked}=draft;
-   remaining.push(unbooked);
+ const legacy=parsePortion(sessionStorage.getItem(xp22PortionKey()));
+ if(legacy&&(!legacy.studioOthers||Array.isArray(legacy.studioOthers))){
+  const {studioOthers=[],...first}=legacy;
+  for(const [index,portion] of [first,...studioOthers].entries()){
+   if(!portion||!xpADate(portion.date)||typeof portion.fields?.foodname!=='string')continue;
+   const key=portion.draftKey||crypto.randomUUID();
+   if(!readPortion(key))putPortion({...portion,draftKey:key,createdAt:Date.now()+index});
   }
-  studioWritePortions(remaining);
+  sessionStorage.removeItem(xp22PortionKey());
+ }
+ for(const portion of studioPortions()){
+  const id=portion.bookingId||'fl2-'+portion.draftKey;
+  if(state.log?.[portion.date]?.some(row=>row._fid===id))localStorage.removeItem(portionStorageKey(portion.draftKey));
+  else if(portion.bookingId){
+   const {bookingId,...unbooked}=portion;
+   putPortion(unbooked);
+  }
  }
  const draft=xp22ReadPortion();
  if(!draft||!xpADate(draft.date)||!xpNextPlain(draft.fields)||typeof draft.fields.foodname!=='string')return;
+ classicPortionKey=draft.draftKey;
  $('date').value=draft.date;render();
  restoringPortion=true;
  try{
@@ -3200,15 +3221,11 @@ function studioCopyRows(items){
  });
 }
 function studioChangePortion(date,key,change){
- const portions=studioPortions();
- const index=portions.findIndex(d=>d.date===date&&(d.draftKey||'legacy')===key);
- const changed=change(portions[index]);
- if(index===-1){
-  if(!changed)return;
-  portions.push(changed);
- }else if(changed)portions[index]=changed;
- else portions.splice(index,1);
- studioWritePortions(portions);
+ const previous=readPortion(key);
+ if(previous&&previous.date!==date)return;
+ const changed=change(previous);
+ if(changed)putPortion({...changed,createdAt:previous?.createdAt??Date.now()});
+ else if(previous)localStorage.removeItem(portionStorageKey(key));
 }
 const studioCommands={
  'food.recent'(){
@@ -3238,13 +3255,15 @@ const studioCommands={
   studioChangePortion(date,draftKey,()=>null);
   return {status:'ok'};
  },
- 'draft.store'({date,draftKey,fields,source,food,favorite}){
+ 'draft.store'({date,draftKey,fields,source,food,favorite,existing}){
   if(!xpADate(date)||!draftKey||!fields||typeof fields.foodname!=='string')return {status:'invalid'};
+  if(existing&&!readPortion(draftKey))return {status:'conflict',message:'Der Entwurf ist nicht mehr verfügbar.'};
   studioChangePortion(date,draftKey,()=>({date,draftKey,fields,source,food,favorite}));
   return {status:'ok'};
  },
  async 'food.save'(payload){
   const {date,draftKey}=payload;
+  if(payload.restored&&!readPortion(draftKey))return {status:'conflict',message:'Dieser Entwurf wurde bereits gebucht oder verworfen.'};
   let pendingId;
   const answer=await xpDiaryWrite(payload,message=>xpConfirm(message,{title:'Nährwerte bestätigen',action:'Nährwerte übernehmen'}),id=>{
    pendingId=id;
@@ -3331,7 +3350,7 @@ function studioSync(){
   const port=createDiaryPort({read:studioRead,commands,subscribe(listener){
    studioListeners.add(listener);return ()=>studioListeners.delete(listener);
   }});
-  studioScreen=fitLabFoodStudio.create(port,{navigate:studioNavigate,decodeImage,today:dateKey,date:()=> $('date').value||dateKey()});
+  studioScreen=fitLabFoodStudio.create(port,{navigate:studioNavigate,decodeImage,firstDraft:xp22ReadPortion,today:dateKey,date:()=> $('date').value||dateKey()});
  }
  if(!studioScreen.isConnected)document.body.append(studioScreen);
  for(const listener of studioListeners)listener();

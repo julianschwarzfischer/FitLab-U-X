@@ -151,7 +151,7 @@ window.fitLabFoodStudio=(()=>{
   }
   function entry(product,meal,edit,resume){
    stopCamera();
-   const dateAtOpen=date;
+   const dateAtOpen=resume?.date??date;
    // Compare the selected source product, never the editable name or portion.
    const identity=food=>food&&JSON.stringify([food.n,food.source||'Eigene Angabe',food.brand||'',food.k,food.p,food.c,food.f,food.fiber??null,food.yieldGrams??null]);
    if(!edit&&!resume)resume=port.read(dateAtOpen).drafts.find(d=>identity(d.food||null)===identity(product||null));
@@ -197,7 +197,7 @@ window.fitLabFoodStudio=(()=>{
     form.elements.favorite.checked=resume.favorite===true;
     status('Ungespeicherte Portion wiederhergestellt.');
    }
-   let hasDraft=!!resume;
+   let hasDraft=!!resume,draftSaved=!!resume,wasStored=!!resume;
    const back=dialog.querySelector('[data-close]');
    const choicesPanel=document.createElement('div');
    choicesPanel.className='draft-actions';
@@ -210,7 +210,8 @@ window.fitLabFoodStudio=(()=>{
    };
    choicesPanel.onclick=async event=>{
     const choice=event.target.dataset.action;
-    if(choice==='discard')await port.command('draft.discard',{date:dateAtOpen,draftKey});
+    if(choice==='discard'&&(await action('draft.discard',{date:dateAtOpen,draftKey})).status!=='ok')return;
+    if(choice==='keep'&&!draftSaved){status('Entwurf konnte nicht gespeichert werden. Bitte weiter bearbeiten.');return;}
     if(choice==='keep'||choice==='discard')dialog.goBack();
     if(choice==='continue'){choicesPanel.hidden=true;form.hidden=false;back.focus();}
    };
@@ -223,11 +224,18 @@ window.fitLabFoodStudio=(()=>{
      const available=g.validity.valid && field.value!=='' && field.validity.valid;
      output.textContent=available?fmt(field.valueAsNumber*g.valueAsNumber/100)+(key==='k'?' kcal':' g'):'–';
     }
-    if(remember&&!edit){hasDraft=true;void port.command('draft.store',{date:dateAtOpen,draftKey,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
-     source:row.source||'Eigene Angabe',food:product,favorite:form.elements.favorite.checked});}
+    if(remember&&!edit){
+     const existing=wasStored;hasDraft=true;
+     void port.command('draft.store',{date:dateAtOpen,draftKey,existing,fields:Object.fromEntries(Object.entries(fieldsByName).map(([name,key])=>[key,form.elements[name].value])),
+      source:row.source||'Eigene Angabe',food:product,favorite:form.elements.favorite.checked}).then(result=>{
+       draftSaved=result.status==='ok';
+       if(draftSaved)wasStored=true;
+       if(!draftSaved)status(result.message);
+      }).catch(()=>{draftSaved=false;status('Entwurf konnte nicht auf diesem Gerät gespeichert werden.');});
+    }
 
    };
-   form.oninput=()=>preview(true);preview();
+   form.oninput=()=>preview(true);preview(!resume&&!edit&&!!product);
    form.querySelectorAll('[data-step]').forEach(button=>button.onclick=()=>{
     const field=form.elements.g;
     field.value=Math.min(10000,Math.max(0.01,Math.round(((field.valueAsNumber||0)+Number(button.dataset.step))*100)/100));
@@ -247,7 +255,7 @@ window.fitLabFoodStudio=(()=>{
     submit.disabled=true;dialog.querySelector('[data-close]').disabled=true;
     const prevent=event=>event.preventDefault();dialog.addEventListener('cancel',prevent);
     try{
-     const result=await action('food.save',{date:dateAtOpen,draftKey,row:values,edit:original?{date:dateAtOpen,id:original._fid,original}:null,favorite:form.elements.favorite.checked,product});
+     const result=await action('food.save',{date:dateAtOpen,draftKey,restored:hasDraft,row:values,edit:original?{date:dateAtOpen,id:original._fid,original}:null,favorite:form.elements.favorite.checked,product});
      if(result.status==='ok'){dialog.close();$('[data-status]').textContent='Gespeichert.';update();}
     }finally{delete form.dataset.pending;dialog.removeEventListener('cancel',prevent);submit.disabled=false;dialog.querySelector('[data-close]').disabled=false;}
    };
@@ -421,7 +429,7 @@ window.fitLabFoodStudio=(()=>{
   }
   loadCatalog().then(result=>{recipes=result;update();});
   layout??=fetch('premium/food-studio.html').then(res=>{if(!res.ok)throw Error('Food Studio');return res.text();});
-  layout.then(html=>{const template=document.createElement('template');template.innerHTML=html;root.append(template.content);update();if(model.draft)entry(model.draft.food||null,undefined,false,model.draft);}).catch(()=>{root.append('Food Studio konnte nicht geladen werden.');});
+  layout.then(html=>{const template=document.createElement('template');template.innerHTML=html;root.append(template.content);const draft=shell.firstDraft();if(draft){date=draft.date;followToday=date===shell.today();}update();if(draft)entry(draft.food||null,undefined,false,draft);}).catch(()=>{root.append('Food Studio konnte nicht geladen werden.');});
   const observer=new MutationObserver(()=>{
    if(!host.isConnected){stopCamera();$('dialog[open]')?.close();}
   });

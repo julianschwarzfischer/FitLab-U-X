@@ -288,3 +288,82 @@ for(const width of [320,390]){
   expect(await draft()).toBeNull();
  });
 }
+
+test('25B.2A restores a dated portion after full browser restart and books once across windows',async({playwright,baseURL},info)=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const profile=await fs.mkdtemp(path.join(os.tmpdir(),'fitlab-portion-'));
+ const launch=()=>playwright.chromium.launchPersistentContext(profile,{...info.project.use.launchOptions,timezoneId:'Europe/Berlin'});
+ const url=new URL('/?pilot=food-studio',baseURL).href;
+ const open=async(context,time)=>{
+  const page=context.pages()[0]||await context.newPage();
+  await page.clock.setFixedTime(new Date(time));
+  await page.goto(url);await page.waitForFunction(()=>xpIDBReady);
+  return page;
+ };
+ let context=await launch();
+ try{
+  let page=await open(context,'2026-12-05T23:59:00+01:00');
+  let studio=page.locator('fitlab-food-studio');
+  await studio.getByRole('link',{name:/Lebensmittel suchen/}).click();
+  await studio.getByRole('searchbox').fill('Haferflocken');
+  await studio.getByRole('button',{name:'Haferflocken, trocken'}).click();
+  await studio.getByLabel('Menge in Gramm').fill('137');
+  await studio.getByRole('radio',{name:'Mittagessen'}).check();
+  await context.close();context=await launch();
+  page=await open(context,'2026-12-06T09:00:00+01:00');studio=page.locator('fitlab-food-studio');
+  await expect(studio.getByLabel('Menge in Gramm')).toHaveValue('137');
+  await expect(studio.getByRole('radio',{name:'Mittagessen'})).toBeChecked();
+  await expect(studio.locator('.day small')).toHaveText('2026-12-05');
+  const log=()=>page.evaluate(async()=>(await xpIDBRead()).log);
+  expect(Object.values(await log()).flat()).toHaveLength(0);
+  const other=await context.newPage();
+  await other.clock.setFixedTime(new Date('2026-12-06T09:00:00+01:00'));
+  await other.goto(url);
+  const second=other.locator('fitlab-food-studio');
+  await expect(second.getByLabel('Menge in Gramm')).toHaveValue('137');
+  await Promise.all([studio,second].map(s=>s.getByRole('button',{name:'Eintragen',exact:true}).click()));
+  await expect.poll(async()=>Object.values(await log()).flat().length).toBe(1);
+  await context.close();context=await launch();
+  page=await open(context,'2026-12-07T09:00:00+01:00');studio=page.locator('fitlab-food-studio');
+  await expect(studio.getByRole('heading',{name:'Deine Energie. Dein Gleichgewicht.'})).toBeVisible();
+  expect(await log()).toMatchObject({'2026-12-05':[{g:137,meal:'Mittagessen'}]});
+  expect(Object.values(await log()).flat()).toHaveLength(1);
+  await expect(studio.getByRole('dialog')).toHaveCount(0);
+  await studio.getByRole('link',{name:/Lebensmittel suchen/}).click();
+  await studio.getByRole('searchbox').fill('Banane');
+  await studio.getByRole('button',{name:'Banane',exact:true}).click();
+  await studio.getByLabel('Menge in Gramm').fill('83');
+  await studio.getByRole('button',{name:'Zurück',exact:true}).click();
+  await studio.getByRole('button',{name:'Entwurf verwerfen'}).click();
+  await context.close();context=await launch();
+  page=await open(context,'2026-12-07T11:00:00+01:00');
+  expect(await page.evaluate(()=>studioPortions())).toEqual([]);
+  expect(Object.values(await log()).flat()).toHaveLength(1);
+ }finally{await context.close();await fs.rm(profile,{recursive:true,force:true});}
+});
+
+test('25B.2A migrates a session portion and reconciles an interrupted booking',async({page})=>{
+ await page.goto('/?pilot=food-studio');
+ await page.waitForFunction(()=>xpIDBReady);
+ const day=await page.evaluate(()=>{
+  const date=dateKey();
+  const fields={foodname:'Altportion',grams:'91',fk:'172',fp:'10',fc:'24',ff:'4',meal:meals[0]};
+  sessionStorage.setItem(xp22PortionKey(),JSON.stringify({date,fields,source:'Eigene Angabe'}));
+  return date;
+ });
+ await page.reload();
+ const studio=page.locator('fitlab-food-studio');
+ await expect(studio.getByLabel('Menge in Gramm')).toHaveValue('91');
+ const draft=await page.evaluate(()=>xp22ReadPortion());
+ expect(await page.evaluate(()=>sessionStorage.getItem(xp22PortionKey()))).toBeNull();
+ await studio.getByRole('button',{name:'Eintragen',exact:true}).click();
+ await expect(studio.getByRole('dialog')).toHaveCount(0);
+ // Simulate process exit after the diary commit but before draft removal.
+ await page.evaluate(d=>putPortion({...d,bookingId:'fl2-'+d.draftKey}),draft);
+ await page.reload();
+ await page.waitForFunction(()=>xpIDBReady);
+ expect(await page.evaluate(()=>studioPortions())).toEqual([]);
+ const rows=await page.evaluate(async date=>(await xpIDBRead()).log[date],day);
+ expect(rows).toHaveLength(1);
+ expect(rows[0]).toMatchObject({g:91,n:'Altportion'});
+});
