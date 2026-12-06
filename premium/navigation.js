@@ -21,6 +21,7 @@
   const route=current(),visible=route!=='story'&&xpIDBReady&&!xpABlocked;
   chrome.hidden=!visible;
   body.toggleAttribute('data-studio-nav',visible);
+  if(route==='identity')positionIdentityFooter();
   for(const button of dock.children){
    const key=button.dataset.studio;
    button.disabled=brand.modules[key]===false;
@@ -31,7 +32,7 @@
  const observer=new MutationObserver(sync);
  observer.observe(body,{childList:true,attributes:true,attributeFilter:['data-premium-area']});
  for(const id of ['today','training','nutrition'])observer.observe($(id),{attributes:true,attributeFilter:['class']});
- new ResizeObserver(()=>{if(!chrome.hidden)document.documentElement.style.setProperty('--studio-dock-height',dock.offsetHeight+'px');}).observe(dock);
+ new ResizeObserver(()=>{if(!chrome.hidden)document.documentElement.style.setProperty('--studio-dock-height',dock.offsetHeight+'px');}).observe(dock,{box:'border-box'});
  function parent(route){
   if(route==='recipes')return document.querySelector('fitlab-nutrition').dataset.parent;
   if(['vault','identity'].includes(route))return 'settings';
@@ -49,6 +50,15 @@
   const target=document.activeElement?.shadowRoot?.activeElement||document.activeElement;
   chrome.toggleAttribute('data-keyboard',!!viewport&&window.innerHeight-viewport.height>110&&target?.matches('input,textarea,select'));
  }
+ function positionIdentityFooter(){
+  const identity=document.querySelector('fitlab-studio[data-route="identity"]');
+  if(identity&&viewport){
+   const inset=Math.max(0,window.innerHeight-viewport.offsetTop-viewport.height);
+   identity.style.setProperty('--identity-viewport-inset',inset+'px');
+  }
+ }
+ viewport?.addEventListener('resize',positionIdentityFooter);
+ viewport?.addEventListener('scroll',positionIdentityFooter);
  viewport?.addEventListener('resize',keyboard);
  document.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
  let navigating=false;

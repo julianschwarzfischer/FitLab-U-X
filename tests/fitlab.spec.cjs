@@ -1594,14 +1594,21 @@ test('iPhone onboarding: numeric keystrokes do not permanently block saving', as
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0,{timeout:20000});
-  await page.evaluate(()=>{tab('profile');xp12Step=1;xp12WizardUI()});
-  await expect(page.locator('#bodyfields')).toBeVisible();
-  for(const [id,partial,complete] of [['height','1','178'],['age','3','39'],['weight','9','90']]){
-    await page.locator('#'+id).fill(partial);
-    await expect(page.locator('#'+id)).toHaveAttribute('aria-invalid','true');
+  await page.getByRole('button',{name:/Meinen Weg starten/}).click();
+  const identity=page.locator('fitlab-studio[data-route=identity]');
+  const submit=identity.getByRole('button',{name:'Profil prüfen & speichern'});
+  for(const [id,label,partial,complete] of [['height','Größe (cm)','1','178'],['age','Alter (Jahre)','3','39'],['weight','Gewicht (kg)','9','90']]){
+    const field=identity.getByLabel(label,{exact:true});
+    const before=await canonical(page);
+    await field.fill(partial);
+    expect(await field.evaluate(el=>el.validity.rangeUnderflow)).toBe(true);
+    await submit.click();
+    expect(await canonical(page)).toEqual(before);
     expect(await page.evaluate(()=>xpABlocked)).toBe(false);
-    await page.locator('#'+id).fill(complete);
-    await expect(page.locator('#'+id)).not.toHaveAttribute('aria-invalid','true');
+    await field.press('End');
+    await field.pressSequentially(complete.slice(partial.length));
+    expect(await field.evaluate(el=>el.validity.valid)).toBe(true);
+    await submit.click();
     await expect.poll(async()=>Number((await canonical(page)).p[id])).toBe(Number(complete));
   }
   await expect(page.locator('#xpAStorageAlert')).toHaveCount(0);
