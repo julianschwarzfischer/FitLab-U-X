@@ -1967,9 +1967,8 @@ test('Personal Dashboard opens at boot, retains original home access and restore
  let checkpoint=await page.evaluate(()=>scrollY);
  expect(checkpoint).toBeGreaterThan(0);
  await dash.locator('section.nutrition .photo').click();
- await page.locator('fitlab-nutrition').getByRole('link',{name:/Tagebuch/}).click();
- await expect(page.locator('#nutrition')).toBeVisible();
- await page.locator('.nav [data-tab=today]').click();
+ await expect(page.locator('fitlab-food-studio').getByRole('heading',{name:'Deine Energie. Dein Gleichgewicht.'})).toBeVisible();
+ await page.getByRole('button',{name:'Story',exact:true}).click();
  await expect(dash).toBeVisible();
  expect(await page.evaluate(()=>scrollY)).toBeCloseTo(checkpoint,0);
  await dash.locator('.brand').click();
@@ -1982,18 +1981,21 @@ test('Personal Dashboard opens at boot, retains original home access and restore
 test('Personal Dashboard routes every hero, action and cockpit tile to existing views',async({page})=>{
  await ready(page,'f',false);
  const dash=page.locator('fitlab-personal-dashboard');
+ // Include the configurable recovery and progress tiles alongside the default cockpit.
+ await page.evaluate(()=>{xpPrefs.tiles=[...new Set([...xpPrefs.tiles,'recovery','weight'])];premiumDashboard();});
+ const diary='fitlab-food-studio',training='#xpPremiumTraining',recovery='fitlab-studio[data-route=recovery]',progress='fitlab-studio[data-route=progress]';
  for(const [selector,target] of [
-  ['.nutrition .photo','#nutrition'],['.nutrition .action','#nutrition'],
-  ['.training .photo','#training'],['.training .action','#training'],
-  ['.recovery .photo','#xpCheck'],['.recovery .action','#xpCheck'],
-  ['.cockpit .action','#xp15Progress'],['.tile:nth-child(1)','#xpCheck'],
-  ['.tile:nth-child(2)','#training'],['.tile:nth-child(3)','#nutrition'],['.tile:nth-child(4)','#xp15Progress']
+  ['.nutrition .photo',diary],['.nutrition .action',diary],
+  ['.training .photo',training],['.training .action',training],
+  ['.recovery .photo',recovery],['.recovery .action',recovery],
+  ['.cockpit .action',progress],['[data-metric=recovery]',recovery],
+  ['[data-metric=training]',training],['[data-metric=nutrition]',diary],['[data-metric=weight]',progress],
+  ['[data-metric=water]',diary],['[data-metric=coach]','#adaptivecoach']
  ]){
   await dash.locator(selector).click();
-  if(target==='#nutrition')await page.locator('fitlab-nutrition').getByRole('link',{name:/Tagebuch/}).click();
   await expect(page.locator(target)).toBeVisible();
   await expect(dash).toHaveCount(0);
-  await page.locator('.nav [data-tab=today]').click();
+  await page.getByRole('button',{name:'Story',exact:true}).click();
  }
 });
 
@@ -2003,8 +2005,8 @@ test('Personal Dashboard reads diary, plan, check-in and safety without changing
  await expect(dash.locator('[data-value=calories]')).toHaveText('–');
  const target=await page.evaluate(()=>xp22Target(dateKey()));
  await expect(dash.locator('[data-value=calorieGoal]')).toContainText(target.k.toLocaleString('de-DE'));
- await addMeal(page,'Dashboard QA',123);
- await page.locator('.nav [data-tab=today]').click();
+ await addStudioMeal(page,'Dashboard QA',123);
+ await page.getByRole('button',{name:'Story',exact:true}).click();
  await expect(dash.locator('[data-value=calories]')).toHaveText('212');
  await expect(dash.locator('[data-value=protein]')).toHaveText('12 g');
  const captured=await canonical(page);
@@ -2015,10 +2017,14 @@ test('Personal Dashboard reads diary, plan, check-in and safety without changing
   await expect(dash.locator('[data-value=planStatus]')).toHaveText(planned?'Heute geplant':'Trainingsplan');
  }
  await dash.locator('.recovery .action').click();
- await page.locator('#xpSleep').fill('4');
- await page.locator('[data-xp-choice=energy][data-v="1"]').click();
- await page.locator('[data-xp-choice=soreness][data-v="4"]').click();
- await page.getByRole('button',{name:'Check-in speichern'}).click();
+ const recovery=page.locator('fitlab-studio[data-route=recovery]');
+ await recovery.locator('#edit').click();
+ await recovery.locator('#sleep').fill('4');
+ await recovery.locator('#energy').getByRole('button',{name:'1',exact:true}).click();
+ await recovery.locator('#sore').getByRole('button',{name:'4',exact:true}).click();
+ await recovery.locator('#save').click();
+ await expect(recovery.locator('#notice')).toHaveText('Check-in gespeichert.');
+ await page.getByRole('button',{name:'Story',exact:true}).click();
  await expect(dash.locator('[data-value=form]')).toHaveText('1 / 5');
  await expect(dash.locator('[data-value=planTitle]')).toHaveText('Pausiert');
  await expect(dash.locator('[data-value=coachTitle]')).toHaveText('Erholung hat Vorrang');
