@@ -3110,15 +3110,24 @@ for(const width of [320,390]){
   await dialog.getByRole('button',{name:'Eigenes Rezept erstellen'}).click();
   await shot('rezepteditor');
   await back();
+  const savedData=()=>page.evaluate(async()=>{
+   const {favorites,log}=await xpIDBRead();return {favorites,log};
+  });
+  const before=await savedData();
+  expect(before.favorites).toHaveLength(1);
+  expect(before.favorites[0]).toMatchObject({_fid:'audit-oats',n:'Haferflocken'});
   await dialog.getByRole('button',{name:'Favoriten & Rezepte'}).click();
   await dialog.getByRole('button',{name:'Übernehmen',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Haferflocken',exact:true})).toBeVisible();
   await back();
+  await dialog.getByRole('button',{name:'Entwurf verwerfen',exact:true}).click();
   await expect(dialog.getByRole('heading',{name:'Favoriten & Rezepte'})).toBeVisible();
   await back();
   await expect(dialog.getByRole('heading',{name:'Tagebuch verwalten'})).toBeVisible();
   await back();
   await expect(dialog).toHaveCount(0);
+  expect(await savedData()).toEqual(before);
+  expect(await page.evaluate(()=>xp22ReadPortion())).toBeNull();
  });
 }
 
