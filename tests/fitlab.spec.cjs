@@ -2149,8 +2149,8 @@ test('Recipe ranking uses the actual combined-goal targets and changes with the 
  await nutrition.locator('.slider').press('ArrowRight');
  await expect(heading).not.toHaveText(original);
  await nutrition.getByRole('link',{name:/Tagebuch/}).click();
- await addMeal(page,'Synthetisches Tagesbudget',4000);
- await page.locator('.nav [data-tab=today]').click();
+ await addStudioMeal(page,'Synthetisches Tagesbudget',4000);
+ await page.getByRole('button',{name:'Story',exact:true}).click();
  await page.locator('fitlab-personal-dashboard .nutrition .action').click();
  await page.locator('fitlab-food-studio').getByRole('link',{name:/Rezeptwelt/}).click();
  await nutrition.locator('#meal').selectOption('mittag');
@@ -2656,17 +2656,25 @@ test('Unified Premium workout uses the actual exercise and preserves draft on ho
  expect((await canonical(page)).trainingDraft).toEqual(before);
 });
 
-test('Design Fidelity diary has one focal ring and uses the dark studio for active inputs',async({page})=>{
+test('Design Fidelity diary emphasizes both energy rings and uses the dark studio for active inputs',async({page})=>{
  await page.setViewportSize({width:320,height:812});
  await ready(page,'m',false);
- await addMeal(page,'Studio balance',100);
- const rings=page.locator('#xpPremiumDiary .ring-meter');
- expect(await rings.count()).toBe(4);
- const sizes=await rings.evaluateAll(elements=>elements.map(el=>el.offsetWidth));
- expect(sizes[0]).toBeGreaterThan(2*sizes[1]);
- expect(sizes.slice(1)).toEqual([sizes[1],sizes[1],sizes[1]]);
- await expect(page.locator('#date')).toHaveCSS('color-scheme','dark');
- await expect(page.locator('#xpCQuick')).toHaveCSS('background-color','rgb(32, 42, 32)');
+ await addStudioMeal(page,'Studio balance',100);
+ const studio=page.locator('fitlab-food-studio');
+ const energy=studio.locator('.energy-ring'),macros=studio.locator('.mini-dial');
+ await expect(energy).toHaveCount(2);
+ await expect(macros).toHaveCount(3);
+ const widths=elements=>elements.map(el=>el.offsetWidth);
+ const [intake,burn]=await energy.evaluateAll(widths);
+ const [protein,carbs,fat]=await macros.evaluateAll(widths);
+ expect(intake).toBe(burn);
+ expect(intake).toBeGreaterThan(2*protein);
+ expect([carbs,fat]).toEqual([protein,protein]);
+ await studio.locator('a[href="#date"]').click();
+ const dialog=studio.getByRole('dialog',{name:'Datum wählen'});
+ await expect(dialog.getByLabel('Datum',{exact:true})).toHaveCSS('color-scheme','dark');
+ await expect(dialog).toHaveCSS('background-image',/linear-gradient/);
+ await expect(dialog).toHaveCSS('background-image',/rgba\(18, 29, 24,/);
 });
 
 test('Design Fidelity training and recovery show only recorded and planned values',async({page})=>{
