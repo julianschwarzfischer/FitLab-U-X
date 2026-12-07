@@ -1,0 +1,53 @@
+<style>
+* { box-sizing:border-box }
+:host { display:block; isolation:isolate; color:#f8f6ec; background:#172019; font:16px/1.45 system-ui,-apple-system,sans-serif }
+.scene { position:fixed; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(180deg,#121a1742,#121a1714 15%,#131c1794 40%,#141c17bd),url('media/premium/recovery.webp') center/cover }
+main { max-width:480px; margin:auto; padding:0 16px calc(24px + var(--studio-dock-height,64px) + env(safe-area-inset-bottom)) }
+header { display:flex; justify-content:space-between; align-items:center; padding-top:12px; color:#f0f3df; font-size:11px; font-weight:700; letter-spacing:.13em }
+.hero { padding:clamp(72px,15vh,145px) 2px 6px; text-shadow:0 1px 9px #111 }
+h1,h2,p { margin:0 }
+h1 { font-size:clamp(36px,10vw,48px); line-height:1.04; letter-spacing:-.055em; margin:4px 0 }
+h2 { font-size:20px; letter-spacing:-.035em; line-height:1.2; margin:3px 0 8px }
+.hero p { font-size:14px }
+.eyebrow { font-size:10px; font-weight:700; letter-spacing:.13em; color:#dfebcb }
+.card { background:linear-gradient(115deg,#273321cc,#19251eb8); border:1px solid #dbe5cb40; border-radius:18px; padding:15px; margin-top:10px; backdrop-filter:blur(7px) }
+.values,.choices { display:flex; gap:5px }
+.values { justify-content:space-around; margin:10px 0; text-align:center }
+.values b,.values small { display:block }
+small,.muted,label { color:#e0e6d9; font-size:13px }
+button,input { font:inherit; border:1px solid #d6e0cb60; border-radius:12px; background:#18241dc0; color:inherit; min-height:44px }
+button,summary { cursor:pointer }
+button.primary,button[aria-pressed=true] { background:#ccdfaa; color:#1e2d18; font-weight:700 }
+.primary,input { width:100% }
+.primary { margin-top:8px }
+.choices button { flex:1 }
+label { display:block; margin:10px 0 4px }
+input { padding:6px 12px }
+summary { min-height:44px; padding:10px 0; font-weight:650 }
+.card p+p,#message p { margin-top:5px }
+#history p { padding:6px 0 }
+#history small { display:block }
+#notice:not(:empty) { display:block; margin-top:6px }
+:focus-visible { outline:2px solid #e6f4cc; outline-offset:2px }
+@media(max-width:350px){main{padding-inline:12px}.card{padding:12px}}
+h1:focus { outline:none }
+.feature { display:grid; grid-template-columns:28px 1fr; column-gap:10px; align-items:start }
+.feature > svg { grid-column:1; grid-row:1 / span 4; width:24px; height:24px; margin-top:2px; color:#d5e5bb }
+.feature > :not(svg) { grid-column:2 }
+.feature h2 { font-size:18px }
+.feature p { font-size:14px }
+</style>
+<div class="scene" aria-hidden="true"></div>
+<main>
+<header><button type="button" data-back aria-label="Zurück">‹ Zurück</button><b>FITNESS LAB</b><span>RECOVERY STUDIO</span></header>
+<div class="hero"><h1>Deine Erholung.</h1><p>Regenerieren · Auftanken · Stark bleiben</p></div>
+<section class="card"><div class="eyebrow">DEIN CHECK-IN</div><h2>Wie fühlst du dich heute?</h2>
+<div class="values"><div><b id="rSleep">–</b><small>Schlaf</small></div><div><b id="rEnergy">–</b><small>Energie</small></div><div><b id="rSore">–</b><small>Muskelkater</small></div></div>
+<button class="primary" id="edit">Wohlbefinden erfassen</button></section>
+<section class="card feature"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a9 9 0 0 1-11-12 9 9 0 1 0 11 12z"/></svg><div class="eyebrow">LETZTE NACHT</div><h2>Dein Schlaf</h2><p id="sleepSummary"></p></section>
+<section class="card" id="coach" aria-live="polite"><div class="eyebrow">ERHOLUNGSSTATUS</div><h2 id="headline"></h2><div id="message"></div></section>
+<section class="card feature"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6m4-10v14m0-7h10m0-7v14m4-10v6"/></svg><h2>Muskelregeneration</h2><p id="muscle"></p></section>
+<section class="card feature"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4a1.5 1.5 0 1 0 .1 0z M8 12l3-4 3 1 2 4h4 M13 10l-2 6 4 5 M11 16l-5 5"/></svg><h2>Aktive Erholung</h2><p>Wie viel Belastung heute zu dir passt, zeigt dein Coach anhand deiner Angaben.</p><button class="primary" data-route="coach">Coach-Details öffnen</button></section>
+<section class="card"><details><summary>Erholungshistorie</summary><div id="history"></div></details></section>
+<section class="card" id="checkin"><h2>Dein persönlicher Check-in</h2><label for="sleep">Schlaf letzte Nacht (Stunden)</label><input id="sleep" type="number" inputmode="decimal" min="0" max="24" step="any"><label>Energie · niedrig bis hoch</label><div class="choices" id="energy"><button aria-pressed="false">1</button><button aria-pressed="false">2</button><button aria-pressed="false">3</button><button aria-pressed="false">4</button><button aria-pressed="false">5</button></div><label>Muskelkater · keiner bis stark</label><div class="choices four" id="sore"><button aria-pressed="false">0</button><button aria-pressed="false">1</button><button aria-pressed="false">2</button><button aria-pressed="false">3</button><button aria-pressed="false">4</button></div><button class="primary" id="save">Check-in auswerten</button><small id="notice" role="status"></small></section>
+<section class="card"><h2>Dein Coach erklärt.</h2><details><summary>Warum ist Erholung wichtig?</summary><p class="muted">Schlaf und Erholung unterstützen die Anpassung an Trainingsreize. Fehlende Angaben sind kein Nachweis guter Regeneration.</p></details><details><summary>Was bedeutet eine Schutzpause?</summary><p class="muted">Der Trainingsschutz entscheidet über die Trainingsfreigabe. Ein Check-in allein kann keine bestehende Sperre aufheben.</p></details><details><summary>Deine nächste Handlung</summary><p class="muted">Bei auffälligen Signalen Belastung reduzieren und Erholung priorisieren. </p></details></section></main>
