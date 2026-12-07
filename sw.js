@@ -1,7 +1,7 @@
 // The release packager embeds the manifest here so a worker update is self-contained.
 const RELEASE={
-  "id": "4.0-f13b10d0dc3342b79006",
-  "directory": "releases/4.0-f13b10d0dc3342b79006/",
+  "id": "4.0-38f2a1acc1e8275f8d05",
+  "directory": "releases/4.0-38f2a1acc1e8275f8d05/",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
     "cinematic.css": "sha256-K1JaCoFLC6moxOgOLUPvT6snQPJrgOeO9u8qP4fmeMk=",
@@ -12,7 +12,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-hmjHTKrr4ub7ZlbB/3gDT4lA493NfPSxOhEZb8KUfiw=",
+    "index.html": "sha256-fWI8OCqw3RsN2TUMVz21xEhh8LgrusP+0FhHB6J0WaM=",
     "manifest.json": "sha256-ThdbJ50K04xfddNzksxwl7bOfVjrpkJ/KzxFriW3dgk=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -83,7 +83,7 @@ const RELEASE={
     "nutrition/recipes/R030.webp": "sha256-jMrGD1eXjlwvqvc5sJmjVUD80KYxwLZPZ7E78rB5cCM=",
     "nutrition/reference.css": "sha256-SWtQ43swVsXqHmWfk8IE03LeGEd+r5pqCZYJDoMZzGI=",
     "nutrition/safety.js": "sha256-q0EF5MSQxEk3pJh6QcwU1EYCqOwDRpHaxAZ11yS7hIk=",
-    "personal-dashboard.js": "sha256-2OEefV0i1ZJOjUOvGlWWm+Gh5kLod5jUdclRGT8JSS8=",
+    "personal-dashboard.js": "sha256-EldiXR+0v38IbPuLIuth1o4WlQaB3ffIlCFRQDW5ljk=",
     "premium-ux.css": "sha256-3rEBlij5ARpnbcEnXi8oixmvrAJWSlEYhXuWWgxflRI=",
     "premium/assets/1723fd1f2d52eef3.webp": "sha256-FyP9Hy1S7vPsgAGqP5sUJHOvUpnudL10Jm4T2tlfkoQ=",
     "premium/assets/4f3d3ee4590dbddd.webp": "sha256-Tz0+5FkNvd10wMOZvxpwrx5eNejR0eBC2wy12d6ilHg=",
@@ -91,18 +91,18 @@ const RELEASE={
     "premium/assets/eeec3af1eca4899a.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
     "premium/assets/f48d99395fcef653.webp": "sha256-9I2ZOV/O9lMG7ouTqWqw4E+nXV94HtV3mazaKoxf5Dc=",
     "premium/diary-port.js": "sha256-7TdGwqFjWAR9qQ7Yyy9oQ7omZzYKCyQGXvJK2y3YTas=",
-    "premium/food-studio.css": "sha256-q/VGwz9DB7alIUVvdYb4lJpJWqoBLd3BINJERDJqGLk=",
-    "premium/food-studio.html": "sha256-OxSpE7BV4eAnuZ2surTqJtFwNfLW/ijryABfrPfOTt4=",
-    "premium/food-studio.js": "sha256-Rd5ggRBp31FPv216scOx1mAbAo8m244IdxXnM+Emruw=",
-    "premium/identity.html": "sha256-/JCbnnuNvSGsuI1PnoVARAxc8G/NtMZGNbYDxxbb8x0=",
-    "premium/navigation.js": "sha256-lzAzWOtJWmC1egbaTsgC4d3UL2FHRSbj/XKljHCgo5I=",
+    "premium/food-studio.css": "sha256-JgYW6nU235C16NUd1k3jbGh56DLEZcgAc6y2kAmYaAQ=",
+    "premium/food-studio.html": "sha256-H7PTlv+s6KpvwyKZvBxXfJYGWfQH82m5rjZtrBkG2Fo=",
+    "premium/food-studio.js": "sha256-cOQWC5vPiW4y4hvr0i8EvYPt9zwrX6v6Zj0275WrgNs=",
+    "premium/identity.html": "sha256-HH9S7ui2HMru+mD3B09flCzRP158XMUf2u7IISfemC4=",
+    "premium/navigation.js": "sha256-uvA5abR9chsNmwp+fxuBCtfK8NT3YxAxNSPiKS+/JbU=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
-    "premium/recovery.html": "sha256-aUU9sF2/bwAYl/gdUM3UL+Zawl5h26suE6EnR9BMRtc=",
+    "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
-    "premium/studios.js": "sha256-stdLb9gPql/3uTcdKdm6indrvVNNsOheuSar7K8tnyE=",
+    "premium/studios.js": "sha256-7c10YHmSHOa0rt/XVwYhXk0ha5zj6dTnEcUiFnPG9FM=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
-    "unified-premium.css": "sha256-x9ggesXE3svyNOfMxnKk5hbUNOe7WyflSTSrSahJayA=",
-    "unified-premium.js": "sha256-tBdnZAR3IV9SrrpA+Gl1R3VCKlOo3P+rFZBGkCVBtA0="
+    "unified-premium.css": "sha256-N8oJWDGqOFrHbVp+wCpn+eSmZKgVzHpMRYemEjrl0aU=",
+    "unified-premium.js": "sha256-sPIVWniTnOYLDtOYCADSDJwdCw3Bfp2mACD4hC22GAU="
   }
 };
 
