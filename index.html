@@ -470,7 +470,7 @@ function xpASafeDiaryDelta(baseline,snapshot,date){
  // Edits/deletions are exclusively authorized through explicit, per-row operations.
  return after.filter(x=>!old.has(x._fid));
 }
-async function xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation=null,txn=null,writeDate=dateKey(),recordedAt=new Date().toISOString()){
+async function xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation=null,txn=null,writeDate=dateKey(),recordedAt=new Date().toISOString(),review=null){
  if(xpABlocked)throw Error('Speicherung nach einem Konflikt gesperrt');
  if(!xpIDBReady||!xpIDBDatabase)throw Error('Datenbank noch nicht bereit');
  // Critical: read, validate the intent, apply it, and PUT all within ONE
@@ -519,6 +519,18 @@ async function xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation=nu
     throw Error('Mahlzeiten wurden in einem anderen Tab verändert. Bitte prüfe den Tag nach dem Neuladen.');
   }
   merged=mode==='replace'?snapshot:xpAPatch(xpAClone(remote),changes);
+  if(review){
+   const {date,rows,revision,choice}=review;
+   const history=remote.dayConfirmationReviews?.[date]||[];
+   if(!xpADate(date)||date>=writeDate||!rows.length||!['complete','missing','unknown'].includes(choice)||
+      remote.coach?.days?.[date]?.complete!==true||history.length!==revision||
+      !xpAEqual(remote.log?.[date],rows)||!xpAEqual(merged.log?.[date],rows)){
+    throw Object.assign(Error('Tagesdaten wurden geändert. Bitte erneut prüfen.'),{name:'DayReviewConflict'});
+   }
+   const complete=choice==='complete';
+   merged.coach.days[date].complete=complete;
+   (merged.dayConfirmationReviews||={})[date]=[...history,{at:recordedAt,from:true,to:complete,reason:choice}];
+  }
   if(mode!=='replace'&&changes.some(change=>change.path[0]==='goalIntelligence')&&xpGoalCurrent(merged).state!=='confirmed'){
    throw Error('Zielbestätigung veraltet. Prüfe Profil und Schutzsignale erneut.');
   }
@@ -567,19 +579,19 @@ async function xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation=nu
   tx.onabort=()=>reject(failed||tx.error||Error('IndexedDB-Transaktion abgebrochen'));
  });
 }
-function save(mode='merge',waterOperation=null,diaryOperation=null){
+function save(mode='merge',waterOperation=null,diaryOperation=null,review=null){
  const snapshot=xpAClone(state),baseline=xpAClone(xpAQueuedBaseline),txn=crypto.randomUUID();
  xpDiagEvent('save-request',txn,{mode,diaryIntent:diaryOperation?{type:diaryOperation.type,date:diaryOperation.date,id:diaryOperation.row?._fid}:null,waterIntent:waterOperation?{id:waterOperation.id,date:waterOperation.date,delta:waterOperation.delta}:null,baselineHash:xpDiagDigest(baseline),snapshotHash:xpDiagDigest(snapshot),baselineRows:xpDiagRows(baseline),snapshotRows:xpDiagRows(snapshot)});
  const writeDate=dateKey(),recordedAt=new Date().toISOString();
  xpAQueuedBaseline=xpAClone(snapshot);xpAPending++;
  const work=async()=>{
   try{
-   const merged=await xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation,txn,writeDate,recordedAt);
+   const merged=await xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation,txn,writeDate,recordedAt,review);
    xpABaseline=xpAClone(merged);
    if(xpAPending===1){xpAQueuedBaseline=xpAClone(merged);if(xpAEqual(state,snapshot))state=xpAClone(merged);}
    xpDiagEvent('save-success',txn,{storageHash:xpDiagDigest(merged),rows:xpDiagRows(merged)});xpIDBSignal();
    return true;
-  }catch(err){xpDiagEvent('save-failure',txn,{message:String(err.message||err)});if(err.name==='RecipeGuardError'){if(xpAPending===1)xpAQueuedBaseline=xpAClone(xpABaseline);throw err}
+  }catch(err){xpDiagEvent('save-failure',txn,{message:String(err.message||err)});if(err.name==='DayReviewConflict'||err.name==='RecipeGuardError'){if(xpAPending===1)xpAQueuedBaseline=xpAClone(xpABaseline);throw err}
     if(err.name==='TrainingGuardError'){
      if(state.trainingDraft?.started===snapshot.trainingDraft?.started){
       if(Object.hasOwn(xpABaseline,'trainingDraft'))state.trainingDraft=xpAClone(xpABaseline.trainingDraft);
@@ -633,7 +645,40 @@ function weightSeries(s){
   return {...x,flag:peers.length>=5&&Math.abs(x.value-center)>Math.max(3,center*.05,4*mad),center};
  });
 }
+async function reviewDayConfirmation(date){
+ if(!xpADate(date)||date>=dateKey()||!brand.modules.nutrition||!xpIDBReady||xpABlocked)return;
+ const day=xp22Day(date);
+ if(!day.confirmed)return;
+ const rows=xpAClone(state.log[date]),revision=state.dayConfirmationReviews?.[date]?.length||0;
+ const summary=rows.map(row=>row.meal+' · '+row.n+' · '+fmt(row.g,1)+' g').join('\n');
+ const choice=await window.fitLabPremium.ask('Als vollständig bestätigt. Waren alle Mahlzeiten erfasst?\n'+summary+
+  (day.valid?'\nGebuchte Summe: '+fmt(day.sum.k,0)+' kcal.':'\nNährwertangaben prüfen.')+
+  '\nBei fehlenden Mahlzeiten oder unklarer Erinnerung werden nur die Tagesbestätigung zurückgenommen und die Schutzsignale neu geprüft.',{
+  title:'Ernährungstag prüfen · '+dateDE(date),action:'Entscheidung speichern',choices:[
+   ['complete','Ja, der Tag war vollständig erfasst'],['missing','Es fehlen Mahlzeiten'],['unknown','Ich kann die Vollständigkeit nicht bestätigen']]});
+ if(choice===null)return;
+ let message;
+ try{
+  if(xpAPending||!xpAEqual(state,xpAQueuedBaseline)){
+   await window.fitLabPremium.ask('Andere Änderungen sind noch offen. Schließe diese zuerst ab und prüfe den Tag erneut.',{inform:true});
+   return;
+  }
+  if(!await save('merge',null,null,{date,rows,revision,choice}))return;
+  render();xpNutritionRefresh();
+  const gate=xpSafetyDecision().training;
+  message=(choice==='complete'?'Tagesbestätigung beibehalten.':'Tagesbestätigung zurückgenommen. Buchungen bleiben erhalten.')+
+   (gate.locked?' '+gate.reason:'');
+ }catch(err){
+  if(err.name!=='DayReviewConflict')throw err;
+  await xpIDBSynchronize();message=err.message;
+ }
+ await window.fitLabPremium.ask(message,{title:'Ernährungstag · '+dateDE(date),inform:true});
+}
 function coachDestination(kind,date){
+ if(kind==='review'){
+  if(regularStudios){void reviewDayConfirmation(date);return;}
+  kind='food';
+ }
  if(kind==='food'){
   if(!brand.modules.nutrition){tab('profile');return;}
   tab('nutrition');$('date').value=date;render();
@@ -663,10 +708,11 @@ function xpSafetyDecision(s=state,p=s.p){
  const deficit=estimate&&(estimate.balance< -50||estimate.delta<0&&estimate.balance<0);
  const highPlanned=engine.highPlannedLoad(p);
  const highDeficit=highPlanned&&deficit;
+ const reviewDate=low&&low.date<dateKey()&&brand.modules.nutrition?low.date:null;
  const food=date=>"coachDestination('food','"+date+"')";
  let advice=null;
  if(profile)advice={title:'Profil und Ziel prüfen',body:profile,why:'Alter, Körperangaben, Zielwahl und manuelle Anpassungen begrenzen automatische Empfehlungen. Ein BMI allein erlaubt keine Diagnose.',action:"tab('profile')",label:'Profil prüfen',hold:true};
- else if(low)advice={summary:dateDE(low.date)+' · '+fmt(low.sum.k,0)+' kcal als vollständiger Tag bestätigt.',title:'Ernährung vor dem Training prüfen',body:dateDE(low.date)+' ist als vollständig bestätigt. Prüfe Portionen und fehlende Mahlzeiten. Falls die geringe Zufuhr zutrifft, hole ernährungsfachlichen oder ärztlichen Rat ein.',why:count+' auffällige bestätigte Tage im Zeitraum von heute und sieben Vortagen. Am '+dateDE(low.date)+' sind '+fmt(low.sum.k,0)+' kcal und '+fmt(low.sum.p,0)+' g Protein dokumentiert. Intensive Trainingsimpulse und Defizitziele pausieren.',label:brand.modules.nutrition?'Ernährungstag prüfen':'Profil und Modulzugang prüfen',action:food(low.date),hold:true};
+ else if(low)advice={summary:dateDE(low.date)+' · '+fmt(low.sum.k,0)+' kcal als vollständiger Tag bestätigt.',title:'Ernährung vor dem Training prüfen',body:dateDE(low.date)+' ist als vollständig bestätigt. Prüfe Portionen und fehlende Mahlzeiten. Falls die geringe Zufuhr zutrifft, hole ernährungsfachlichen oder ärztlichen Rat ein.',why:count+' auffällige bestätigte Tage im Zeitraum von heute und sieben Vortagen. Am '+dateDE(low.date)+' sind '+fmt(low.sum.k,0)+' kcal und '+fmt(low.sum.p,0)+' g Protein dokumentiert. Intensive Trainingsimpulse und Defizitziele pausieren.',label:brand.modules.nutrition?'Ernährungstag prüfen':'Profil und Modulzugang prüfen',action:reviewDate?`coachDestination('review','${low.date}')`:food(low.date),reviewDate,hold:true};
  else if(active.state==='paused')advice={title:'Persönliches Ziel erneut prüfen',body:active.reason,why:'Änderungen oder neue Schutzsignale erfordern eine neue Bestätigung.',action:'xpGoalOpen()',label:'Ziel prüfen',hold:true};
  else if(highDeficit){
   const minutes=Number(p.days)*Number(p.minutes);
@@ -682,7 +728,7 @@ function xpSafetyDecision(s=state,p=s.p){
  const lowDeficit=low&&estimate&&(estimate.delta<0||Number(resolved.adjust)<0||estimate.balance< -50);
  const target=profile||active.state==='paused'||highDeficit||lowDeficit?null:estimate;
  return {target,profile:resolved,active,advice,highPlanned,recommendationsAllowed:!!target&&!advice?.hold,
-  planAllowed:!!target&&!advice?.hold,training:{locked:!!reason,reason}};
+  planAllowed:!!target&&!advice?.hold,training:{locked:!!reason,reason,reviewDate:advice?.reviewDate}};
 }
 function safetyAdvice(s=state){return xpSafetyDecision(s).advice;}
 function trendAdvice(s=state){
@@ -1870,6 +1916,9 @@ xpHomeMarkup=function(){let result=xp161aHomeBase.apply(this,arguments);const ga
 function xpADate(d){if(typeof d!=='string'||!/^(?:19|20|21)\d{2}-\d{2}-\d{2}$/.test(d))return false;const [y,m,day]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,day));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===day}
 function xpAValidDomain(s){
  if(!s||!s.p||!s.log||!s.water||!xpAPlain(s.p)||!xpAPlain(s.log)||!xpAPlain(s.water))return false;
+ if(s.dayConfirmationReviews!==undefined&&(!xpAPlain(s.dayConfirmationReviews)||!Object.entries(s.dayConfirmationReviews).every(([d,events])=>
+  xpADate(d)&&Array.isArray(events)&&events.every(e=>xpAPlain(e)&&typeof e.at==='string'&&Number.isFinite(Date.parse(e.at))&&
+   e.from===true&&['complete','missing','unknown'].includes(e.reason)&&e.to===(e.reason==='complete')))))return false;
  const p=s.p;
  const validGear=ids=>Array.isArray(ids)&&ids.every(id=>Number.isInteger(id)&&id>=0&&id<equipment.length);
  if(p.trainingGear&&(!xpAPlain(p.trainingGear)||Object.entries(p.trainingGear).some(([place,ids])=>!['gym','home'].includes(place)||!validGear(ids))))return false;
@@ -1925,7 +1974,7 @@ render=function(...args){let result=xpARenderBefore(...args);xpAQualityNote();re
 function xpBTrainingState(){
  const gate=xp161aRecoveryGate();
  const draft=state.trainingDraft;
- const model={mode:draft?(gate.locked?'review':'continue'):(gate.locked?'blocked':'ready'),locked:gate.locked,reason:gate.reason,hasDraft:!!draft};
+ const model={mode:draft?(gate.locked?'review':'continue'):(gate.locked?'blocked':'ready'),locked:gate.locked,reason:gate.reason,reviewDate:gate.reviewDate,hasDraft:!!draft};
  model.canStart=model.mode==='ready'&&brand.modules.training&&xpProfileReady()&&!state.p.restricted;
  model.canWriteDraft=model.mode==='continue';
  model.canReview=!!draft;
@@ -2503,7 +2552,7 @@ function xp22DayQuality(date){
  const goal=date===dateKey()&&day.target&&!target?'Das gespeicherte frühere Ziel dient heute nicht als Empfehlung. Bitte Angaben prüfen.':day.target?`Tagesziel ${fmt(day.target.k,0)} kcal · bei der ersten Buchung gespeichert. Änderungen am Profil gelten für neue Tage.`:target?(day.rows?'Aktuelles Profilziel · kein historisches Ziel für diesen Tag gespeichert.':'Aktuelles Profilziel · wird bei der ersten Buchung gespeichert.'):'Historisches Ziel nicht belegt. Ist-Werte bleiben sichtbar.';
  const actualMacros=day.valid&&!target?`<p>Erfasst: ${fmt(day.sum.p,1)} g Protein · ${fmt(day.sum.c,1)} g Kohlenhydrate · ${fmt(day.sum.f,1)} g Fett</p>`:'';
  return `<section class="xp22Day" aria-label="Erfassungsstatus"><strong>${day.label}</strong><p>${message}</p>${actualMacros}<small>${goal}</small>
-</section>`;
+${day.confirmed&&date<dateKey()?`<button type="button" class="secondary" onclick="reviewDayConfirmation('${date}')">Tagesbestätigung prüfen</button>`:''}</section>`;
 }
 function xp22Week(offset,s=state){
  const keys=Array.from({length:7},(_,i)=>coachDate(i-7+offset)),digits=new Set(keys);
@@ -3046,13 +3095,13 @@ function xpGoalOpen(){
  if(!window.fitLabGoalView||document.querySelector('fitlab-goal'))return;
  const host=window.fitLabGoalView({
   model:()=>{
-   const {locked,reason}=xpSafetyDecision().training,active=state.goalIntelligence;
+   const {locked,reason,reviewDate}=xpSafetyDecision().training,active=state.goalIntelligence;
    const current=locked?{state:'paused',reason}:{...xpGoalCurrent(),confirmedOn:active?.confirmedOn};
    const measurements=Object.entries(state.coach?.days||{}).filter(([date,value])=>xpADate(date)&&Number.isFinite(value.weight)).map(([date,value])=>({date,weight:value.weight}));
-   return {profile:state.p,current,wish:active?.goal,legacyWeight:state.coach?.targets?.weight,measurements};
+   return {profile:state.p,current,reviewDate,wish:active?.goal,legacyWeight:state.coach?.targets?.weight,measurements};
   },
   evaluate:wish=>fitLabGoalIntelligence.evaluate(xpGoalContext(state),wish),
-  confirm:xpGoalConfirm
+  reviewDayConfirmation,confirm:xpGoalConfirm
  });
  document.body.append(host);
 }
@@ -3142,6 +3191,7 @@ const xpPremiumSurface=window.fitLabPremium?.attach({
   const date=$('date').value||dateKey();
   return {used:totals(date),target:xp22Target(date)};
  },
+ reviewDayConfirmation,
  trainingSettings(){return {...trainingSetting(),labels:equipment,gate:xpBTrainingState()};},
  changeTrainingPlace(place){
   if(!['home','gym'].includes(place)||state.trainingDraft||xpABlocked)return;
@@ -3351,7 +3401,7 @@ function studioSync(){
   const port=createDiaryPort({read:studioRead,commands,subscribe(listener){
    studioListeners.add(listener);return ()=>studioListeners.delete(listener);
   }});
-  studioScreen=fitLabFoodStudio.create(port,{navigate:studioNavigate,decodeImage,firstDraft:xp22ReadPortion,today:dateKey,date:()=> $('date').value||dateKey()});
+  studioScreen=fitLabFoodStudio.create(port,{navigate:studioNavigate,decodeImage,reviewDayConfirmation,firstDraft:xp22ReadPortion,today:dateKey,date:()=> $('date').value||dateKey()});
  }
  if(!studioScreen.isConnected)document.body.append(studioScreen);
  for(const listener of studioListeners)listener();

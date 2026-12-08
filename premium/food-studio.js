@@ -107,6 +107,10 @@ window.fitLabFoodStudio=(()=>{
    hydration.querySelector('small').textContent='von '+(waterGoal/1000).toLocaleString('de-DE',{maximumFractionDigits:3})+' l';
    $('.water .track i').style.width=Math.min(100,water/waterGoal*100)+'%';
    $('[data-quality]').innerHTML=`<p>${escape(day.label)} · ${unchecked?'Ballaststoffe ungeprüft':fiber.known?fmt(fiber.g)+' g Ballaststoffe erfasst':'Ballaststoffe unbekannt'}${fiber.unknown?' · '+fiber.unknown+' ohne Angabe':''} · Ziel ${fmt(fiberTarget)} g</p>${day.target?(target?'<p>Historisches Ziel bei der ersten Buchung gespeichert.</p>':'<p>Bei der ersten Buchung gespeichert: '+fmt(day.target.k)+' kcal · '+fmt(day.target.protein)+' g Protein · '+fmt(day.target.carbs)+' g Kohlenhydrate · '+fmt(day.target.fat)+' g Fett. Aktuelle Zielempfehlung pausiert.</p>'):''}`;
+   if(day.confirmed&&date<model.today){
+    const review=document.createElement('button');review.type='button';review.textContent='Tagesbestätigung prüfen';
+    review.onclick=()=>shell.reviewDayConfirmation(date);$('[data-quality]').append(review);
+   }
    const html=model.meals.map((meal,index)=>mealCard(rows.filter(row=>row.meal===meal),meal,index,model.uncheckedIds,recipes)).join('');
    if(html!==lastMeals){
     const cards=$('[data-meals]');

@@ -3418,3 +3418,88 @@ for(const width of [320,390])test('24B.3 journal touch targets and booking above
  const entries=await page.evaluate(async()=>(await xpIDBRead()).log[dateKey()]);
  expect(entries.map(item=>[item.n,item.g])).toEqual([['Haferflocken, trocken',137]]);
 });
+
+test('27B.1 reviews a historical confirmation atomically and rechecks safety after restart',async({playwright,baseURL},info)=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const profile=await fs.mkdtemp(path.join(os.tmpdir(),'fitlab-review-'));
+ const launch=()=>playwright.chromium.launchPersistentContext(profile,{...info.project.use.launchOptions,baseURL});
+ let context=await launch();
+ try{
+ let page=context.pages()[0];
+ await ready(page,'m',false);
+ const date=await page.evaluate(async()=>{
+  const d=coachDate(-3);
+  const target=calc(state.p);
+  state.log[d]=[{_fid:'review-oats',n:'Testportion',meal:'Frühstück',k:363.5,p:28,c:32.5,f:13.5,g:200}];
+  state.dayTargets={[d]:{...target,recordedAt:d+'T08:00:00Z'}};
+  coachData().days[d]={complete:true,weight:80,waist:null,fat:null,sleep:null,energy:null,soreness:null};
+  if(!await save('replace'))throw Error('fixture');
+  render();return d;
+ });
+ const before=await canonical(page);
+ async function goalReview(p){
+  await p.evaluate(()=>xpGoalOpen());
+  await p.locator('fitlab-goal').getByRole('button',{name:'Ernährungstag prüfen'}).click();
+  return p.locator('#fitlab-confirmation');
+ }
+ const box=await goalReview(page);
+ await expect(box).toContainText('Testportion');
+ await expect(box).toContainText('727 kcal');
+ const submit=box.getByRole('button',{name:'Entscheidung speichern'});
+ await expect(submit).toBeDisabled();
+ await box.getByRole('button',{name:'Abbrechen'}).click();
+ expect(await canonical(page)).toEqual(before);
+ await page.locator('#review-day').click();
+ const other=await context.newPage();await other.goto('/');await other.waitForFunction(()=>xpIDBReady);
+ const second=await goalReview(other);
+ await second.getByRole('combobox').selectOption('complete');
+ await second.getByRole('button',{name:'Entscheidung speichern'}).click();
+ await expect(second).toContainText('Tagesbestätigung beibehalten');
+ expect(await other.evaluate(()=>xpSafetyDecision().training.locked)).toBe(true);
+ await box.getByRole('combobox').selectOption('unknown');await submit.click();
+ await expect(box).toContainText('Tagesdaten wurden geändert');
+ expect((await canonical(page)).dayConfirmationReviews[date]).toHaveLength(1);
+ await box.getByRole('button',{name:'Schließen'}).click();
+ await other.close();
+ await page.locator('#review-day').click();
+ await box.getByRole('combobox').selectOption('unknown');await submit.click();
+ await expect(box).toContainText('Tagesbestätigung zurückgenommen');
+ await context.close();context=await launch();page=context.pages()[0];
+ await page.goto('/');await page.waitForFunction(()=>xpIDBReady);
+ const after=await canonical(page);
+ expect(after.dayConfirmationReviews[date]).toEqual([
+  {at:expect.any(String),from:true,to:true,reason:'complete'},
+  {at:expect.any(String),from:true,to:false,reason:'unknown'}]);
+ const expected=structuredClone(before);expected.coach.days[date].complete=false;
+ const {dayConfirmationReviews,...rest}=after;
+ expect(rest).toEqual(expected);
+ expect(await page.evaluate(()=>[xpBTrainingState().canStart,!!calc(state.p),nutritionReview(state).low])).toEqual([true,true,null]);
+ await page.evaluate(async()=>{state.p.restricted=true;await save()});
+ expect(await page.evaluate(()=>[xpBTrainingState().canStart,calc(state.p)])).toEqual([false,null]);
+ }finally{await context.close();await fs.rm(profile,{recursive:true,force:true})}
+});
+
+test('27B.1 training warning reviews only the selected date and keeps a second low day locked',async({page})=>{
+ await ready(page,'m',false);
+ const dates=await page.evaluate(async()=>{
+  const dates=[coachDate(-1),coachDate(-2)];
+  for(const date of dates){
+   state.log[date]=[{_fid:'meal-'+date,n:'Testportion',meal:'Mittagessen',g:200,k:300,p:20,c:37,f:8}];
+   coachData().days[date]={complete:true,weight:null,waist:null,fat:null,sleep:null,energy:null,soreness:null};
+  }
+  if(!await save('replace'))throw Error('fixture');
+  return dates;
+ });
+ await page.goto('/?bereich=training');
+ const entry=page.locator('[data-review-day]');
+ await entry.click();
+ const box=page.locator('#fitlab-confirmation');
+ await expect(box).toContainText(await page.evaluate(d=>dateDE(d),dates[0]));
+ await box.getByRole('combobox').selectOption('missing');
+ await box.getByRole('button',{name:'Entscheidung speichern'}).click();
+ await expect(box).toContainText('Tagesbestätigung zurückgenommen');
+ await expect(box).toContainText(await page.evaluate(d=>dateDE(d),dates[1]));
+ await box.getByRole('button',{name:'Schließen'}).click();
+ await page.reload();await page.waitForFunction(()=>xpIDBReady);
+ expect(await page.evaluate(([first,second])=>[state.dayConfirmationReviews[first][0].reason,state.coach.days[first].complete,state.coach.days[second].complete,xpBTrainingState().canStart,xpSafetyDecision().training.reviewDate,calc(state.p)],dates)).toEqual(['missing',false,true,false,dates[1],null]);
+});

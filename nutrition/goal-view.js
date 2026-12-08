@@ -9,7 +9,7 @@
   host.setAttribute('aria-modal','true');
   view.innerHTML=`<link rel="stylesheet" href="nutrition/goal.css?v=391"><div class="goal-scene" aria-hidden="true"></div><main>
    <header><b>FITNESS LAB</b><button id="close" class="secondary" type="button" aria-label="Zielansicht schließen">Zurück</button></header><small>VISUAL GOAL INTELLIGENCE</small><h1>Dein Ziel.<br>Dein Weg.</h1>
-   <p id="context"></p><section id="goal-chart" aria-label="Dokumentierter Gewichtsverlauf"></section><div class="grid"><div><label for="weight">Aktuelles Gewicht (kg)</label><input id="weight" type="number" readonly></div>
+   <p id="context"></p><button id="review-day" type="button" hidden>Ernährungstag prüfen</button><section id="goal-chart" aria-label="Dokumentierter Gewichtsverlauf"></section><div class="grid"><div><label for="weight">Aktuelles Gewicht (kg)</label><input id="weight" type="number" readonly></div>
    <div><label for="target">Zielgewicht (kg)</label><input id="target" type="number" step="0.1"></div></div>
    <label for="days">Gewünschter Zeitraum (Tage)</label><input id="days" type="number" step="1">
    <div id="muscle-row"><label for="muscle">Gewünschter Muskelzuwachs (kg, optional)</label><input id="muscle" type="number" min="0" step="0.1"></div>
@@ -36,7 +36,10 @@
   $('days').value=wish?.days??'';
   $('muscle-row').hidden=!goalKinds.includes('muscleGain');
   const labels={fatLoss:'Fettabbau',muscleGain:'Muskelaufbau',weightGain:'Gewichtszunahme',maintain:'Gewichtserhalt'};
-  function context(){
+  function context(currentState=api.model()){
+   const {current,reviewDate}=currentState;
+   $('review-day').hidden=!reviewDate;
+   $('review-day').onclick=()=>api.reviewDayConfirmation(reviewDate);
    $('context').textContent=kinds.map(key=>labels[key]).join(' · ')+(current.reviewOn?' · Neubewertung am '+current.reviewOn:'')+(current.reason?' · '+current.reason:'');
   }
   function drawWeights(points,active){
@@ -85,7 +88,7 @@
   let chartState=JSON.stringify([measurements,current]);
   host.refreshGoalChart=()=>{
    const latest=api.model(),next=JSON.stringify([latest.measurements,latest.current]);
-   if(next!==chartState){chartState=next;drawWeights(latest.measurements,latest.current);}
+   if(next!==chartState){chartState=next;drawWeights(latest.measurements,latest.current);context(latest);if(evaluated)evaluate();}
   };
   context();
   function read(){

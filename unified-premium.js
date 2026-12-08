@@ -59,7 +59,7 @@
    setMarkup(week,`<div class="studio-training-intro"><small>FITNESS LAB · TRAINING STUDIO</small><h2>Dein Training.</h2></div>
     <div class="studio-next"><small>${gate.hasDraft?'Offenes Training':start?'Dein Workout · '+safe(model.weekday):'Dein nächstes Workout'}</small><h3>${safe(title)}</h3>
     ${workout?`<dl class="training-totals"><div><dt>Geplante Dauer</dt><dd>${workout.minutes?workout.minutes+' Min.':'–'}</dd></div><div><dt>Übungen</dt><dd>${workout.exercises}</dd></div><div><dt>Sätze</dt><dd>${workout.sets}</dd></div></dl>`:''}
-    ${gate.locked?`<p>${safe(gate.reason)}</p>`:''}
+    ${gate.locked?`<p>${safe(gate.reason)}</p>${gate.reviewDate?'<button data-review-day>Ernährungstag prüfen</button>':''}`:''}
     ${gate.hasDraft?`<button class="plan-start" data-view="resume">${gate.locked?'Offene Einheit prüfen':'Training fortsetzen'}</button>`:start?`<button class="plan-start" data-plan-start="${start.day}" ${start.enabled?'':'disabled'}>${start.label.includes('Zusatztraining')?'Zusatztraining starten':'Training starten'}</button>`:''}</div>
     <div class="studio-setting"><h3>Trainingsort</h3><div role="group" aria-label="Trainingsort für diese Einheit">${[['home','Zuhause'],['gym','Studio']].map(([key,label])=>`<button data-place="${key}" aria-pressed="${place===key}" ${disabled}>${label}</button>`).join('')}</div><button data-gear ${disabled}>Ausstattung ändern</button></div>
     <div class="studio-week"><h3>Deine Trainingswoche</h3>${total?`<div class="week-progress">${meter(complete,total,'Abgeschlossene geplante Einheiten',' / '+total)}<span>Einheiten diese Woche</span></div>`:'<p>Kein aktiver Wochenplan verfügbar.</p>'}
@@ -73,6 +73,7 @@
     if(d.planIndex!==undefined)api.selectPlanDay(Number(d.planIndex));
     if(d.view)api.openTrainingView(d.view);
     if(d.place)api.changeTrainingPlace(d.place);
+    if(d.reviewDay!==undefined)api.reviewDayConfirmation(gate.reviewDate);
     if(d.gear!==undefined)editGear();
    };
   }
@@ -165,7 +166,7 @@
   },{passive:true});
   return {sync};
  }
- function ask(message,{title='Bitte bestätigen',action='Übernehmen',danger=false,value,type='text',min,max,step,inform=false}={}){
+ function ask(message,{title='Bitte bestätigen',action='Übernehmen',danger=false,value,type='text',min,max,step,inform=false,choices}={}){
   if(document.getElementById('fitlab-confirmation'))return Promise.resolve(null);
   const previous=document.activeElement;
   const dialog=document.createElement('dialog');
@@ -183,7 +184,13 @@
   cancel.textContent=inform?'Schließen':'Abbrechen';
   if(accept)accept.textContent=action;
   let input;
-  if(value!==undefined){
+  if(choices){
+   body.style.whiteSpace='pre-line';
+   input=document.createElement('select');input.setAttribute('aria-label','Tagesbestätigung');input.required=true;
+   input.add(new Option('Bitte auswählen',''));
+   for(const [key,label] of choices)input.add(new Option(label,key));
+   body.after(input);accept.disabled=true;input.onchange=()=>{accept.disabled=!input.value};
+  }else if(value!==undefined){
    input=document.createElement('input');input.type=type;input.value=value;
    input.setAttribute('aria-labelledby',body.id);
    if(min!==undefined)input.min=min;
