@@ -1710,7 +1710,7 @@ document.getElementById('profile').addEventListener('keydown',event=>{
  const next=$(fields[index+1]);next?.focus({preventScroll:true});
  next?.scrollIntoView({block:'center',behavior:'instant'});
 });
-xpSetup=function(){if(regularStudios)return studioNavigateRoute('identity');tab('profile');xp12Step=0;xp12WizardUI();window.scrollTo(0,0)};
+xpSetup=function(){if(regularStudios)return studioNavigateRoute('identity',{setup:!xpProfileReady()});tab('profile');xp12Step=0;xp12WizardUI();window.scrollTo(0,0)};
 const xp12HomeBase=xpHomeMarkup;xpHomeMarkup=function(){let old=xp12HomeBase();if(!xpProfileReady())return old;let tmp=document.createElement('div');tmp.innerHTML=old;let stack=tmp.querySelector('.xpHomeStack');if(!stack)return old;let focus=tmp.querySelector('.xpHero p')?.textContent||'Dein Tag',r=recovery504(),draft=state.trainingDraft,plan=makePlan(state.p),today=plan.find(s=>s.day===(new Date().getDay()+6)%7),tr=brand.modules.training,en=brand.modules.nutrition;
 let brief=stack.querySelector('.xpBrief'),action=stack.querySelector('.xpMainAction'),quick=stack.querySelector('.xpHeroActions');let group=document.createElement('div');group.className='xp12Focus';if(brief)group.append(brief);let focusRow=document.createElement('div');focusRow.className='xpBrief xp12Static';focusRow.innerHTML=`${xpIcon(tr?'training':en?'nutrition':'progress')}<span><small>Heute im Fokus</small><b>${esc(focus)}</b></span>`;group.append(focusRow);if(action){if(tr){action.textContent=draft?'Training fortsetzen':r.today?'Trainingsplan ansehen':xp13Done()?'Training ansehen':today?'Training starten':xp131Count()?'Training ansehen':'Wochenplan ansehen';action.onclick=null;action.setAttribute('onclick',draft?'xpTrainingGo();$(\'trainingout\').scrollIntoView({block:\'start\'})':today&&!r.today&&!xp13Done()?'tab(\'training\');xpStartToday()':'xpTrainingGo()');}group.append(action);}stack.prepend(group);if(quick){quick.className='xp12Quick';}return tmp.innerHTML;};
 // Progress/coach get the same hero; keep the original detail content and anchors.
@@ -2259,7 +2259,7 @@ async function xpIDBBoot(){
  overlay.textContent='FITNESS LAB · Gespeicherte Daten werden sicher geladen …';document.body.append(overlay);
  try{
   const loaded=await xpIDBInit();state=loaded;xpABaseline=xpAClone(loaded);xpAQueuedBaseline=xpAClone(loaded);xpIDBReady=true;
-  if(!xpPrefs.avatar){xpPrefs.avatar=state.p?.sex==='f'?'f':'m';xpSavePrefs()}
+  if(!xpPrefs.avatar&&(!regularStudios||xpProfileReady())){xpPrefs.avatar=state.p?.sex==='f'?'f':'m';xpSavePrefs()}
   initProfile();render();renderBrandPanel();applyBrand();xp22RestorePortion();xp22PauseRestore();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(xpEffectiveTheme()==='auto')applyBrand()});
   overlay.remove();xpDiagEvent('database-ready',null,{storageHash:xpDiagDigest(state),rows:xpDiagRows(state)});
@@ -2763,6 +2763,23 @@ window.addEventListener('pageshow',event=>{if(event.persisted)xp22PauseRestore()
 // EVOLUTION 3.2 — welcome is a visual preview, not synthetic personal fitness results.
 // Empty onboarding still owns an empty persisted profile.
 const xpFirstOriginalHome=xpHomeMarkup;
+const xpSetupDraftKey='fitnesslab-identity-setup-draft';
+function xpReadSetupDraft(){
+ try{
+  const draft=JSON.parse(fitStore161.getItem(xpSetupDraftKey));
+  if(!draft?.values||!Array.isArray(draft.values.goals)||!Array.isArray(draft.values.equipment))return null;
+  return !xpProfileReady()&&xpAEqual(draft.profile,state.p)?draft:null;
+ }catch{return null;}
+}
+function xpStoreSetupDraft(profile,values,avatar){
+ if(!xpIDBReady||xpABlocked||!xpAEqual(profile,state.p))throw Error('Das Profil wurde geändert. Bitte erneut öffnen.');
+ if(xpProfileReady())fitStore161.removeItem(xpSetupDraftKey);
+ else{
+  const first=!xpReadSetupDraft();
+  fitStore161.setItem(xpSetupDraftKey,JSON.stringify({profile,values,avatar}));
+  if(first)premiumDashboard();
+ }
+}
 function xpDesignStoryTiles(){
  const date=dateKey(), checkIn=xpToday();
  const checkCount=['sleep','energy','soreness'].filter(key=>Number.isFinite(checkIn[key])).length;
@@ -2819,7 +2836,7 @@ xpHomeMarkup=function(){
  };
  const [welcomeImage,welcomeAlt,trainingImage,trainingAlt]=portraits[heroProfile];
  const chapters=[
-  ['body',welcomeImage,480,543,'Dein Weg beginnt hier','Setze dir Ziele für Training, Ernährung und Erholung.',welcomeAlt],
+  ['body',welcomeImage,480,543,'Willkommen bei FITNESS LAB','Dein erster Schritt zählt. Richte dein Profil ein und finde deinen Rhythmus für Training, Ernährung und Erholung.',welcomeAlt],
   ['food','food',550,543,'Ernährung, die zu dir passt','Dein Profil gibt die Richtung für deine Kalorien- und Makroziele vor.','Eine Bowl mit Lachs, Gemüse und Quinoa.'],
   ['train',trainingImage,520,543,'Training mit Plan','Erfasse deine Sätze und knüpfe beim nächsten Training an deine Leistung an.',trainingAlt],
   ['rest','recovery',724,543,'Erholung ist Teil des Erfolgs','Schlaf, Tagesform und Muskelkater helfen deinem Coach, Erholung einzuplanen.','Wasser, Handtuch und Notizbuch am Fenster mit Blick in den Wald.'],
@@ -2827,20 +2844,21 @@ xpHomeMarkup=function(){
  ];
  const rows=[['check','Tagesform','Check-in'],['training','Training','Wochenplan'],['nutrition','Ernährung','Tagesbilanz'],['progress','Fortschritt','Verlauf']];
  const preview='<dl class="heroAgenda">'+rows.map(([icon,title,detail])=>`<div><dt>${xpIcon(icon)}${title}</dt><dd>${detail}</dd></div>`).join('')+'</dl>';
- const action=(label)=>`<button type="button" onclick="xpSetup()">${label} →</button>`;
+ const startLabel=regularStudios&&xpReadSetupDraft()?'Einrichtung fortsetzen':'Meine Reise starten';
+ const action=label=>`<button type="button" onclick="xpSetup()">${label}<span aria-hidden="true"> →</span></button>`;
  const chapterMarkup=chapters.map(([key,file,width,height,title,copy,alt],i)=>`
   <section class="cineRun" data-scene="${key}" aria-labelledby="hero-title-${key}">
    <div class="cineScreen">
     <img class="heroPhoto" ${i===0?'fetchpriority="high"':'loading="lazy"'} decoding="async" src="media/hero/${file}.webp" width="${width}" height="${height}" alt="${alt}">
     <div class="cineCopy">
-     <h2 id="hero-title-${key}" ${i===0?'aria-label="Willkommen. Dein Weg beginnt hier."':''}>${title}</h2>
+     <h2 id="hero-title-${key}">${title}</h2>
      <p>${copy}</p>
      ${key==='cockpit'?preview:''}
-     ${i===0||key==='cockpit'?action(i?'Profil einrichten':'Meinen Weg starten'):''}
+     ${i===0||key==='cockpit'?action(i?'Profil einrichten':startLabel):''}
     </div>
    </div>
   </section>`).join('');
- return `<div class="xpFirstWelcome heroStory">${chapterMarkup}<div class="xpStoryReturn"><button type="button" onclick="xpStoryToggle()">Erlebnis entdecken →</button></div></div>`;
+ return `<div class="xpFirstWelcome heroStory"${regularStudios?' data-regular-welcome':''}>${chapterMarkup}<div class="xpStoryReturn"><button type="button" onclick="xpStoryToggle()">Erlebnis entdecken →</button></div></div>`;
 };
 // Keep the existing wizard navigation, checks and input handlers. Only recompose its visual heading.
 const xpFirstOriginalWizard=xp12WizardUI;
@@ -3493,7 +3511,7 @@ async function studioSaveProfile(patch,expected,avatar){
  initProfile();render();
  return 'Profil gespeichert.';
 }
-function studioNavigateRoute(destination){
+function studioNavigateRoute(destination,{setup=false}={}){
  if(destination==='coach'){
   tab('today');
   xpOpen('coach');
@@ -3512,8 +3530,8 @@ function studioNavigateRoute(destination){
  if(secondaryStudioRoutes.has(destination)){
   xpPersonalHide();studioScreen?.remove();
   studioRoutes??=fitLabStudios.create({
-   read:studioRouteRead,navigate:studioNavigateRoute,back(route){
-    if(['vault','identity'].includes(route))studioNavigateRoute('settings');
+   read:studioRouteRead,navigate:studioNavigateRoute,back(route,setup){
+    if(!setup&&['vault','identity'].includes(route))studioNavigateRoute('settings');
     else tab('today');
    },
    commands:{
@@ -3533,10 +3551,12 @@ function studioNavigateRoute(destination){
      }else throw Error('Unbekannte Cockpit-Aktion.');
     },
     profile:studioSaveProfile,
+    readSetupDraft:xpReadSetupDraft,
+    storeSetupDraft:xpStoreSetupDraft,
     async recovery(values){if(!await xpSaveRecoveryCheck(values))throw Error('Bitte vervollständige alle drei Werte.');render();return 'Check-in gespeichert.';}
    }
   });
-  void studioRoutes.show(destination);
+  void studioRoutes.show(destination,{setup});
  }else if(destination==='cockpit'){
   studioRoutes?.close();tab('today');xpShowPrefs=true;premiumDashboard();
  }else tab(destination);

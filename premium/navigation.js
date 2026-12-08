@@ -35,6 +35,7 @@
  new ResizeObserver(()=>{if(!chrome.hidden)document.documentElement.style.setProperty('--studio-dock-height',dock.offsetHeight+'px');}).observe(dock,{box:'border-box'});
  function parent(route){
   if(route==='recipes')return document.querySelector('fitlab-nutrition').dataset.parent;
+  if(route==='identity'&&document.querySelector('fitlab-studio[data-setup]'))return 'story';
   if(['vault','identity'].includes(route))return 'settings';
   if(route==='coach'||route==='check')return 'recovery';
   if(route==='training'){

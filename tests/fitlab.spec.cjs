@@ -1594,7 +1594,7 @@ test('iPhone onboarding: numeric keystrokes do not permanently block saving', as
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0,{timeout:20000});
-  await page.getByRole('button',{name:/Meinen Weg starten/}).click();
+  await page.getByRole('button',{name:"Meine Reise starten"}).click();
   const identity=page.locator('fitlab-studio[data-route=identity]');
   const submit=identity.getByRole('button',{name:'Profil prüfen & speichern'});
   for(const [id,label,partial,complete] of [['height','Größe (cm)','1','178'],['age','Alter (Jahre)','3','39'],['weight','Gewicht (kg)','9','90']]){
@@ -1759,7 +1759,7 @@ test('Evolution 3.2 fresh install previews cockpit before personal data is enter
  const empty=await canonical(page);
  expect(empty.p).toMatchObject({weight:'',height:'',age:'',goals:[]});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
- await first.getByRole('button',{name:/Meinen Weg starten/}).click();
+ await first.getByRole('button',{name:"Meine Reise starten"}).click();
  const identity=page.locator('fitlab-studio[data-route=identity]');
  await expect(identity.getByRole('heading',{name:/Personal\s*Identity/i})).toBeVisible();
  await expect(identity.locator('.scene')).toHaveCSS('background-image',/url\(.+\.webp/);
@@ -2036,7 +2036,7 @@ test('Personal Dashboard leaves first-time onboarding available',async({page})=>
  await page.goto('/');
  await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
  await expect(page.locator('fitlab-personal-dashboard')).toHaveCount(0);
- await page.getByRole('button',{name:/Meinen Weg starten/}).click();
+ await page.getByRole('button',{name:"Meine Reise starten"}).click();
  const identity=page.locator('fitlab-studio[data-route=identity]');
  await expect(identity.getByRole('heading',{name:/Personal\s*Identity/i})).toBeVisible();
  await expect(identity.getByRole('heading',{name:'Deine Darstellung'})).toBeVisible();
@@ -3502,4 +3502,86 @@ test('27B.1 training warning reviews only the selected date and keeps a second l
  await box.getByRole('button',{name:'Schließen'}).click();
  await page.reload();await page.waitForFunction(()=>xpIDBReady);
  expect(await page.evaluate(([first,second])=>[state.dayConfirmationReviews[first][0].reason,state.coach.days[first].complete,state.coach.days[second].complete,xpBTrainingState().canStart,xpSafetyDecision().training.reviewDate,calc(state.p)],dates)).toEqual(['missing',false,true,false,dates[1],null]);
+});
+
+for(const width of [320,390])test('28A First Launch: welcome opens blank Personal Identity at '+width+' px',async({page},info)=>{
+ await page.setViewportSize({width,height:width===320?568:844});
+ await page.goto('/');
+ const start=page.getByRole('button',{name:'Meine Reise starten',exact:true});
+ await expect(start).toBeInViewport({ratio:1});
+ await expect(page.locator('#studioChrome')).toBeHidden();
+ await expect(page.locator('body > .nav')).toBeHidden();
+ await page.screenshot({path:info.outputPath('welcome.png')});
+ const before=await canonical(page);
+ await start.tap();
+ const identity=page.locator('fitlab-studio[data-route=identity]');
+ await expect(identity.getByRole('heading',{name:/Personal\s*Identity/i})).toBeFocused();
+ for(const label of ['Gewicht (kg)','Größe (cm)','Alter (Jahre)'])await expect(identity.getByLabel(label,{exact:true})).toHaveValue('');
+ await expect(identity.locator('#body select')).toHaveValue('');
+ await expect(identity.locator('[name=avatar]:checked,#goals input:checked,#equipment input:checked')).toHaveCount(0);
+ await page.locator('#studioChrome').getByRole('button',{name:'Zurück'}).click();
+ await expect(start).toBeVisible();
+ expect(await canonical(page)).toEqual(before);
+});
+
+test('28A First Launch: offline restart restores a draft and a saved profile skips welcome',async({playwright,baseURL},info)=>{
+ const directory=info.outputPath('browser-profile');
+ const launch={viewport:{width:390,height:844},hasTouch:true,executablePath:info.project.use.launchOptions?.executablePath};
+ let browser=await playwright.chromium.launchPersistentContext(directory,launch);
+ try{
+  let page=browser.pages()[0];
+  await page.goto(baseURL);
+  await page.getByRole('button',{name:'Meine Reise starten',exact:true}).click();
+  let identity=page.locator('fitlab-studio[data-route=identity]');
+  const before=await canonical(page);
+  await identity.getByLabel('Gewicht (kg)',{exact:true}).fill('84');
+  await identity.getByLabel('Muskelaufbau',{exact:true}).check();
+  await identity.getByLabel('Kurzhanteln',{exact:true}).check();
+  expect(await canonical(page)).toEqual(before);
+  await page.locator('#studioChrome').getByRole('button',{name:'Zurück'}).click();
+  await expect(page.getByRole('button',{name:'Einrichtung fortsetzen'})).toBeVisible();
+  await expect.poll(()=>page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.active),{timeout:20000}).toBe(true);
+  await browser.close();
+
+  browser=await playwright.chromium.launchPersistentContext(directory,{...launch,offline:true});
+  page=browser.pages()[0];
+  await page.goto(baseURL);
+  await page.getByRole('button',{name:'Einrichtung fortsetzen'}).click();
+  identity=page.locator('fitlab-studio[data-route=identity]');
+  await expect(identity.getByLabel('Gewicht (kg)',{exact:true})).toHaveValue('84');
+  await expect(identity.getByLabel('Muskelaufbau',{exact:true})).toBeChecked();
+  await expect(identity.getByLabel('Kurzhanteln',{exact:true})).toBeChecked();
+  await expect(identity.getByLabel('Größe (cm)',{exact:true})).toHaveValue('');
+  expect(await canonical(page)).toEqual(before);
+  await identity.getByLabel('Größe (cm)',{exact:true}).fill('178');
+  await identity.getByLabel('Alter (Jahre)',{exact:true}).fill('39');
+  await identity.locator('#body select').selectOption('f');
+  await identity.getByRole('button',{name:'Profil prüfen & speichern'}).tap();
+  await expect(identity.locator('#status')).toContainText('Über Story kommst du zu deinem Cockpit.');
+  const saved=await canonical(page);
+  expect(saved.p).toMatchObject({weight:84,height:178,age:39,sex:'f',goals:[2],equipment:[1]});
+  expect({...saved,p:before.p}).toEqual(before);
+  expect(await page.evaluate(()=>fitStore161.getItem(xpSetupDraftKey))).toBeNull();
+  await page.locator('#studioChrome').getByRole('button',{name:'Story',exact:true}).click();
+  await expect(page.locator('fitlab-personal-dashboard')).toBeVisible();
+  await browser.close();
+
+  browser=await playwright.chromium.launchPersistentContext(directory,{...launch,offline:true});
+  page=browser.pages()[0];
+  await page.goto(baseURL);
+  await expect(page.locator('fitlab-personal-dashboard')).toBeVisible();
+  await expect(page.locator('#xpHome .xpFirstWelcome')).toHaveCount(0);
+  expect(await canonical(page)).toEqual(saved);
+ }finally{await browser.close();}
+});
+
+test('28A First Launch: complete legacy profile bypasses welcome and retains data',async({page})=>{
+ await ready(page,'f',false);
+ await expect(page.locator('fitlab-personal-dashboard')).toBeVisible();
+ const before=await canonical(page);
+ await page.reload();
+ await expect(page.locator('fitlab-personal-dashboard')).toBeVisible();
+ await expect(page.locator('#xpHome .xpFirstWelcome')).toHaveCount(0);
+ expect((await canonical(page)).p).toMatchObject({weight:80,height:180,age:40,sex:'f',goals:[0]});
+ expect(await canonical(page)).toEqual(before);
 });

@@ -230,3 +230,33 @@ body:has(#today:not(.hidden) #xpHome:not([hidden]) .heroStory) > .nav button.act
     mask-composite:intersect;
   }
 }
+
+/* Use the existing Story image as the backdrop for the first launch. */
+body:has(#today:not(.hidden) [data-regular-welcome]) > .nav {
+  display:none;
+}
+body:has(#today:not(.hidden) [data-regular-welcome]) > main {
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.heroStory [data-scene="body"] .cineScreen {
+  isolation:isolate;
+  justify-content:flex-end;
+  min-height:max(410px,calc(100svh - 104px - env(safe-area-inset-bottom)));
+  padding-bottom:max(28px,env(safe-area-inset-bottom));
+}
+.heroStory [data-scene="body"] .heroPhoto {
+  position:absolute;
+  z-index:-2;
+  inset:0 0 auto;
+}
+.heroStory [data-scene="body"] .cineScreen::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  background:linear-gradient(180deg,transparent 20%,#111e1980 48%,#111e19 98%);
+}
+#xpHome .heroStory [data-scene="body"] h2 {
+  max-width:16ch;
+  font-size:clamp(36px,8vw,66px);
+}

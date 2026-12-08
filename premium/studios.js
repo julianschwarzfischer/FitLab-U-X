@@ -7,10 +7,11 @@ window.fitLabStudios=(()=>{
  function create({read,commands,navigate,back}){
   let revision=0,host;
   function close(){revision++;host?.remove();host=null;}
-  async function show(route){
+  async function show(route,{setup=false}={}){
    if(!allowed.has(route))throw TypeError('Unbekannte Ansicht');
    close();const version=revision,previous=document.activeElement;
    host=document.createElement('fitlab-studio');host.dataset.route=route;
+   if(setup)host.dataset.setup='';
    const root=host.attachShadow({mode:'open'});
    host.tabIndex=-1;document.body.append(host);
    window.scrollTo(0,0);
@@ -28,13 +29,13 @@ window.fitLabStudios=(()=>{
      root.querySelector('nav.nav')?.remove();
     }
     const notify=(message,id='#status')=>{const status=$(id);if(status)status.textContent=message;};
-    $('[data-back]').onclick=()=>{close();back(route);previous?.focus({preventScroll:true});};
+    $('[data-back]').onclick=()=>{close();back(route,setup);previous?.focus({preventScroll:true});};
     root.addEventListener('keydown',event=>{if(event.key==='Escape'&&route!=='identity')(document.querySelector('#studioChrome:not([hidden]) .studio-back')||$('[data-back]')).click();});
     let dirty=false,working=false;
     const owner=host;
     owner.hasUnsavedChanges=()=>dirty;
     owner.navigationBusy=()=>working;
-    if(['identity','vault','recovery'].includes(route)){
+    if(!setup&&['identity','vault','recovery'].includes(route)){
      root.addEventListener('input',()=>{dirty=true;});
      if(route==='recovery')root.addEventListener('click',event=>{if(event.target.closest('#energy button,#sore button'))dirty=true;});
     }
@@ -140,9 +141,11 @@ window.fitLabStudios=(()=>{
      refresh(true);
     }else if(route==='identity'){
      const model=read('identity'),form=$('form'),bindings={};
+     const draft=setup?commands.readSetupDraft():null;
+     const values={...model.profile,...draft?.values};
      function bind(element,name,options){
       if(options)element.innerHTML=options.map(([value,label])=>option(value,label)).join('');
-      if(element.type==='checkbox')element.checked=!!model.profile[name];else element.value=model.profile[name]??'';
+      if(element.type==='checkbox')element.checked=!!values[name];else element.value=values[name]??'';
       bindings[name]=element;
      }
      const bodyFields=$('#body').querySelectorAll('input[type=number]');
@@ -160,18 +163,51 @@ window.fitLabStudios=(()=>{
      bind(numeric[1],'days');bind(numeric[2],'minutes');replace(numeric[3],'intensity',entries.intensity);
      bind($('#equipment input[type=text]'),'extra');bind($('#equipment textarea'),'limits');bind($('#adjust'),'adjust');
      $('#adjust').oninput=()=>{$('#delta').textContent=$('#adjust').value+' kcal';};$('#adjust').oninput();
-     $('#adjust').closest('section').querySelector('button').onclick=()=>{$('#adjust').value=0;$('#adjust').oninput();};
-     root.querySelectorAll('[name=avatar]').forEach((input,i)=>{input.value=['m','f'][i];input.checked=input.value===model.avatar;});
-     for(const key of ['goals','equipment']){
-      const controls=root.querySelectorAll('#'+key+' input[type=checkbox]');
-      controls.forEach((input,index)=>{input.checked=model.profile[key].includes(index);});
+     $('#adjust').closest('section').querySelector('button').onclick=()=>{
+      $('#adjust').value=0;
+      $('#adjust').dispatchEvent(new Event('input',{bubbles:true}));
+     };
+     root.querySelectorAll('[name=avatar]').forEach((input,i)=>{
+      input.value=['m','f'][i];
+      input.checked=input.value===(setup?draft?.avatar:model.avatar);
+     });
+     const groups=Object.fromEntries(['goals','equipment'].map(key=>[key,[...root.querySelectorAll('#'+key+' input[type=checkbox]')]]));
+     for(const [key,controls] of Object.entries(groups)){
+      controls.forEach((input,index)=>{input.checked=values[key].includes(index);});
+     }
+     const collect=()=>{
+      const patch=Object.fromEntries(Object.entries(bindings).map(([key,element])=>[key,element.type==='checkbox'?element.checked:element.value]));
+      for(const [key,controls] of Object.entries(groups))patch[key]=controls.flatMap((input,index)=>input.checked?[index]:[]);
+      return {patch,avatar:root.querySelector('[name=avatar]:checked')?.value};
+     };
+     const persistDraft=({patch,avatar})=>{
+      try{commands.storeSetupDraft(model.profile,patch,avatar);return true;}
+      catch{notify('Der Entwurf konnte auf diesem Gerät nicht gespeichert werden.');return false;}
+     };
+     if(setup){
+      $('#top p').textContent='Wähle dein Ziel, ergänze deine Körperdaten und richte dein Training ein. Deine Eingaben bleiben auf diesem Gerät.';
+      if(draft)notify('Deine Eingaben wurden wiederhergestellt.');
+      form.addEventListener('input',()=>{
+       // Retain any partial number in the open form if the browser cannot serialize it.
+       if([...bodyFields].some(input=>input.validity.badInput)||numeric.some(input=>input.validity.badInput)){
+        dirty=true;
+        return;
+       }
+       dirty=!persistDraft(collect());
+      });
      }
      form.onsubmit=event=>{
       event.preventDefault();
-      const patch=Object.fromEntries(Object.entries(bindings).map(([key,element])=>[key,element.type==='checkbox'?element.checked:element.value]));
-      for(const key of ['goals','equipment'])patch[key]=[...root.querySelectorAll('#'+key+' input[type=checkbox]')].flatMap((input,index)=>input.checked?[index]:[]);
-      const avatar=root.querySelector('[name=avatar]:checked')?.value;
-      return run(event.submitter,async()=>{const message=await commands.profile(patch,model.profile,avatar);model.profile=read('identity').profile;return message;});
+      const input=collect();
+      return run(event.submitter,async()=>{
+       const message=await commands.profile(input.patch,model.profile,input.avatar);
+       model.profile=read('identity').profile;
+       if(!setup)return message;
+       if(!persistDraft(collect()))return message+' Der Entwurf konnte nicht aktualisiert werden.';
+       return commands.readSetupDraft()
+        ?message+' Ergänze Ziel, Gewicht, Größe, Alter und Geschlecht, um die Einrichtung abzuschließen.'
+        :message+' Über Story kommst du zu deinem Cockpit.';
+      });
      };
     }else{
      let period=30,section='Überblick',metric='weight';
@@ -193,7 +229,7 @@ window.fitLabStudios=(()=>{
      render();
     }
    }catch(error){
-    if(version===revision){root.textContent=error.message;const button=document.createElement('button');button.textContent='Zurück';button.onclick=()=>{close();back(route);};root.append(button);}
+    if(version===revision){root.textContent=error.message;const button=document.createElement('button');button.textContent='Zurück';button.onclick=()=>{close();back(route,setup);};root.append(button);}
    }
   }
   return {show,close};
