@@ -16,6 +16,22 @@ window.fitLabFoodStudio=(()=>{
   }).catch(()=>{catalog=null;return new Map();});
   return catalog;
  }
+ function ingredientLabel(row,catalog){
+  const match=booking(row);
+  if(!match&&row.source!=='FITNESS LAB Rezeptzutat')return null;
+  const recipe=match?catalog.get(match[1]):null;
+  if(match&&!recipe)return null;
+  let label=null;
+  for(const entry of recipe?[recipe]:catalog.values()){
+   for(const food of entry.ingredients){
+    if(!food||row.n!==entry.name+' · '+food.name)continue;
+    if(match&&food.source+' '+food.source_record_id!==match[2])continue;
+    if(label)return null;
+    label={name:food.name,recipe:entry.name};
+   }
+  }
+  return label;
+ }
  function mealCard(items,meal,index,unchecked,catalog){
   const groups=new Map(),dishes=new Map();
   for(const item of items){
@@ -35,7 +51,11 @@ window.fitLabFoodStudio=(()=>{
   }
   const bad=items.some(row=>unchecked.includes(row._fid));
   const sum=key=>fmt(items.reduce((total,row)=>total+row[key]*row.g/100,0));
-  const line=(row,name)=>`<div class="journal-row"><span>${escape(name)}${unchecked.includes(row._fid)?' · Ungeprüft':''}</span><small>${fmt(row.g)} g</small><button aria-label="Bearbeiten" data-edit="${escape(row._fid)}" title="Bearbeiten">✎</button><button aria-label="${escape(row.n)} löschen" data-delete="${escape(row._fid)}">×</button></div>`;
+  const line=(row,name,recipe)=>{
+   const label=`<span>${escape(name)}${unchecked.includes(row._fid)?' · Ungeprüft':''}</span>`;
+   const display=recipe?`<div class="journal-label">${label}<small class="journal-context">Aus ${escape(recipe)}</small></div>`:label;
+   return `<div class="journal-row">${display}<small>${fmt(row.g)} g</small><button aria-label="Bearbeiten" data-edit="${escape(row._fid)}" title="Bearbeiten">✎</button><button aria-label="${escape(row.n)} löschen" data-delete="${escape(row._fid)}">×</button></div>`;
+  };
   const content=items.map(row=>{
    const group=dishes.get(row);
    let title,inside;
@@ -46,7 +66,10 @@ window.fitLabFoodStudio=(()=>{
    }else if(row.source==='Eigenes Rezept'&&row.yieldGrams>0&&Array.isArray(row.ingredients)&&row.ingredients.length&&row.ingredients.every(i=>i&&typeof i.n==='string'&&Number.isFinite(i.g)&&i.g>0)){
     title=row.n;
     inside=row.ingredients.map(i=>`<div class="journal-row"><span>${escape(i.n)}</span><small>${fmt(i.g*row.g/row.yieldGrams)} g</small></div>`).join('')+line(row,'Gebuchte Portion');
-   }else return line(row,row.n);
+   }else{
+    const label=ingredientLabel(row,catalog);
+    return line(row,label?.name??row.n,label?.recipe);
+   }
    return `<details class="journal-dish" data-disclosure="${escape(row._fid)}"><summary>${escape(title)}</summary>${inside}</details>`;
   }).join('');
   const paths=['M3 11h18a9 9 0 0 1-18 0ZM8 7l1-2m4 2 1-2m4 2 1-2','M5 3v6m3-6v6m3-6v6c0 3-6 3-6 0m3 3v9m10-18c-3 3-4 7-3 10h3m0-10v18','M3 17h18M5 15a7 7 0 0 1 14 0M12 6V4','M8 6c-5-3-7 6-3 12 2 3 4 2 7 1 3 1 5 2 7-1 4-6 2-15-3-12-2 1-4 2-8 0Zm4 1c0-3 2-5 5-5'];
