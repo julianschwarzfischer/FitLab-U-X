@@ -8,6 +8,13 @@ window.fitLabFoodStudio=(()=>{
  const bookingPattern=/^FITLAB (R[0-9]+) · (.+) · ([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i;
  const booking=row=>bookingPattern.exec(row.source||'');
  let layout,catalog;
+ function loadLayout(){
+  layout??=fetch('premium/food-studio.html').then(response=>{
+   if(!response.ok)throw Error('Food Studio');
+   return response.text();
+  }).catch(error=>{layout=null;throw error;});
+  return layout;
+ }
  function loadCatalog(){
   const json=async name=>{const response=await fetch('nutrition/'+name+'.json');if(!response.ok)throw Error();return response.json();};
   catalog??=Promise.all([json('recipes'),json('foods')]).then(([recipes,foods])=>{
@@ -82,7 +89,31 @@ window.fitLabFoodStudio=(()=>{
  function create(port,shell){
   const host=document.createElement('fitlab-food-studio'),root=host.attachShadow({mode:'open'});
   host.toggleAttribute('data-shared-nav',!!document.getElementById('studioChrome'));
-  const css=document.createElement('link');css.rel='stylesheet';css.href='premium/food-studio.css';root.append(css);
+  const loadingStyle=document.createElement('style');
+  loadingStyle.textContent=`
+   :host {display:block}
+   :host([data-loading]) main,.studio-load-status[hidden] {display:none!important}
+   .studio-load-status {
+    display:grid;place-items:center;min-height:100svh;margin:0;padding:24px;
+    box-sizing:border-box;color:#c7cdbf;text-align:center;font:500 14px/1.5 system-ui,sans-serif;
+   }
+  `;
+  const loadStatus=document.createElement('p');
+  loadStatus.className='studio-load-status';
+  loadStatus.setAttribute('role','status');
+  root.append(loadingStyle,loadStatus);
+  let css,opening=0;
+  function loadStyles(){
+   if(css?.sheet)return Promise.resolve();
+   css?.remove();
+   css=document.createElement('link');
+   css.rel='stylesheet';css.href='premium/food-studio.css';
+   return new Promise((resolve,reject)=>{
+    css.onload=resolve;
+    css.onerror=()=>reject(Error('Food Studio Stylesheet'));
+    root.append(css);
+   });
+  }
   let date=shell.date(),model,stopCamera=()=>{},ingredientDraft=[];
   let followToday=date===shell.today();
   let recipes=new Map(),lastMeals;
@@ -96,7 +127,7 @@ window.fitLabFoodStudio=(()=>{
    progress.style.visibility=arc?'visible':'hidden';
   }
   function update(){
-   if(!$('main'))return;
+   if(!host.isConnected||host.hasAttribute('data-loading')||!$('main'))return;
    if(followToday&&!$('dialog[open]'))date=shell.today();
    model=port.read(date);
    const {used,target,day,rows,fiber,fiberTarget,water,waterGoal}=model;
@@ -455,8 +486,32 @@ window.fitLabFoodStudio=(()=>{
    dialog.querySelector('[data-action=copy]').onclick=()=>action('food.copy',{date,meal:null});
   }
   loadCatalog().then(result=>{recipes=result;update();});
-  layout??=fetch('premium/food-studio.html').then(res=>{if(!res.ok)throw Error('Food Studio');return res.text();});
-  layout.then(html=>{const template=document.createElement('template');template.innerHTML=html;root.append(template.content);const draft=shell.firstDraft();if(draft){date=draft.date;followToday=date===shell.today();}update();if(draft)entry(draft.food||null,undefined,false,draft);}).catch(()=>{root.append('Food Studio konnte nicht geladen werden.');});
+  host.open=async()=>{
+   const attempt=++opening;
+   const active=()=>host.isConnected&&attempt===opening;
+   host.setAttribute('data-loading','');
+   loadStatus.hidden=false;
+   loadStatus.textContent='Food Studio wird geladen …';
+   try{
+    const [html]=await Promise.all([loadLayout(),loadStyles()]);
+    if(!active())return;
+    let draft;
+    if(!$('main')){
+     const template=document.createElement('template');template.innerHTML=html;root.append(template.content);
+     draft=shell.firstDraft();
+     if(draft){date=draft.date;followToday=date===shell.today();}
+    }
+    loadStatus.hidden=true;
+    host.removeAttribute('data-loading');
+    update();
+    if(draft)entry(draft.food||null,undefined,false,draft);
+   }catch{
+    if(!active())return;
+    host.setAttribute('data-loading','');
+    loadStatus.hidden=false;
+    loadStatus.textContent='Food Studio konnte nicht geladen werden. Bitte erneut öffnen.';
+   }
+  };
   const observer=new MutationObserver(()=>{
    if(!host.isConnected){stopCamera();$('dialog[open]')?.close();}
   });
