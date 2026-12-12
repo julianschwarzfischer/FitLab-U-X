@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-ee9e63adcc6fac418646",
+  "id": "4.0-1393edb7be283dff73b5",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -93,7 +93,7 @@ const RELEASE={
     "premium/food-studio.css": "sha256-JgYW6nU235C16NUd1k3jbGh56DLEZcgAc6y2kAmYaAQ=",
     "premium/food-studio.html": "sha256-H7PTlv+s6KpvwyKZvBxXfJYGWfQH82m5rjZtrBkG2Fo=",
     "premium/food-studio.js": "sha256-Ap/TDZ6KbSWIrpncr93geW0uPws7AthdJjHsX9awalM=",
-    "premium/identity.html": "sha256-D3NoTo9HKlzlXaCnNRgTb6eUGFUvhkbZTYcLKRw+ljI=",
+    "premium/identity.html": "sha256-BrQzMok7jIUfPLFwEDzt/XSNifDxiDlr05xf+6LRvxc=",
     "premium/navigation.js": "sha256-ML0s8Av5w10i9UncDo1sDnKSVsDWobPbrg64WmGWxUE=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
     "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
