@@ -1149,7 +1149,7 @@ test('Evolution 2.2 normal text and selected controls contrast across all main s
 });
 
 for(const [previousVersion,old] of [['3.7 PERSONAL DASHBOARD','7fbd1dee4e6ebb7d57ad7eda80023359b578577a'],['3.6 DESIGN FIRST','c43b25a30ab85a672073d4b89b14880b083c335e'],['3.5 HERO VISUAL STABILITY','658428695ccfc7d21114fe8506006bc593fcd58e'],['3.4 NATURAL FLOW','009a9454edd1e1bf578e0bd21f5ee5d8effb4ed6'],['3.3 STORY ACCESS','0e30e98b34092b5d7018ce78f98393288456fcc6'],['2.1','b4604bb056feee3c074e123186baba88bc2cfe25'],['2.2','20a78aaba9fcf9713292fa4b45d43e5fc534da30']])
-test(`Atlas V2 real service worker update from ${previousVersion} keeps data and an offline write survives reload`,async({browser})=>{
+test(`Atlas V2 real service worker update from ${previousVersion} keeps data and an offline write survives reload`,async({browser,playwright},info)=>{
   const {createServer}=require('node:http');
   const {execFileSync}=require('node:child_process');
   const fs=require('node:fs');
@@ -1176,7 +1176,9 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
   }
   for(const name of fs.readdirSync('nutrition/recipes'))assets['/nutrition/recipes/'+name]='image/webp';
   for(const name of fs.readdirSync('media/design-first'))assets['/media/design-first/'+name]='image/webp';
-  if(previousVersion.startsWith('3.5')){
+  const heroUpdate=previousVersion.startsWith('3.5');
+  if(heroUpdate){
+    assets['/premium/navigation.js']='text/javascript';
     for(const route of ['/first-impression.css','/premium-ux.css','/cinematic.css','/cinematic.js']){
       versions[route]=[execFileSync('git',['show',old+':'+route.slice(1)]),fs.readFileSync(route.slice(1))];
     }
@@ -1190,6 +1192,8 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
       versions[route]=[tracked.has(file)?execFileSync('git',['show',old+':'+file]):null,fs.readFileSync(file)];
     }
   }
+  const verifyRelease=heroUpdate||studioUpdate;
+  const release=JSON.parse(fs.readFileSync('pwa/development-manifest.js','utf8').trim().slice('const RELEASE='.length,-1));
   let version=0,networkAvailable=true;
   const server=createServer((req,res)=>{
     const route=new URL(req.url,'http://localhost').pathname;
@@ -1200,9 +1204,14 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
     res.end(hasVersion?versions[route][version]:fs.readFileSync(route.slice(1)));
   });
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  const options={baseURL:`http://127.0.0.1:${server.address().port}`,serviceWorkers:'allow'};
+  const profile=info.outputPath('hero-profile');
+  const launchHero=offline=>playwright.chromium.launchPersistentContext(profile,{
+    ...info.project.use.launchOptions,...options,offline,hasTouch:true
+  });
   let context;
   try{
-    context=await browser.newContext({baseURL:`http://127.0.0.1:${server.address().port}`,serviceWorkers:'allow'});
+    context=heroUpdate?await launchHero(false):await browser.newContext(options);
     let page=await context.newPage();
     await ready(page,'m',!studioUpdate);
     await expect(page.locator('#appVersion')).toContainText('EVOLUTION '+previousVersion);
@@ -1231,20 +1240,20 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
     expect(previousController).toMatch(/\/sw\.js$/);
     version=1;
     await page.evaluate(async()=>{await (await navigator.serviceWorker.ready).update()});
-    if(studioUpdate){
+    if(verifyRelease){
       await expect.poll(()=>page.evaluate(async()=>(await navigator.serviceWorker.ready).waiting?.state)).toBe('installed');
     }else await page.waitForFunction(async()=>!!(await navigator.serviceWorker.ready).waiting);
     const launch=page.url();
     await page.close();
-    if(studioUpdate){
+    if(verifyRelease){
       // A new client can keep the previous worker alive. Observe activation from the worker itself.
       await expect.poll(async()=>{
         for(const worker of context.serviceWorkers()){
-          const active=await worker.evaluate(async()=>{
-            if(typeof RELEASE==='undefined'||self.registration.waiting||self.registration.active?.state!=='activated')return false;
+          const active=await worker.evaluate(async id=>{
+            if(typeof RELEASE==='undefined'||RELEASE.id!==id||self.registration.waiting||self.registration.active?.state!=='activated')return false;
             const keys=await caches.keys();
             return !keys.some(key=>key.startsWith('fitnesslab-experience-'));
-          }).catch(()=>false);
+          },release.id).catch(()=>false);
           if(active)return true;
         }
         return false;
@@ -1252,29 +1261,35 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
     }
     page=await context.newPage();
     await page.goto(launch);
-    await page.waitForFunction(async previous=>{
+    if(!verifyRelease)await page.waitForFunction(async previous=>{
       const keys=await caches.keys();
       return keys.some(key=>key.includes(':4.0-'))&&!keys.some(key=>key.endsWith('evolution-'+previous.toLowerCase().replace(/[. ]/g,'-')));
     },previousVersion);
     await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 4.0 · PWA 10');
     await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
     expect(await canonical(page)).toEqual(prior);
-    if(studioUpdate){
-      const release=JSON.parse(fs.readFileSync('pwa/development-manifest.js','utf8').trim().slice('const RELEASE='.length,-1));
+    async function checkRelease(){
       await expect.poll(()=>page.evaluate(async({id,paths})=>{
         const registration=await navigator.serviceWorker.ready;
         if(!navigator.serviceWorker.controller||registration.active!==navigator.serviceWorker.controller)return false;
-        const cache=await caches.open('fitnesslab-release:'+registration.scope+':'+id);
+        const name='fitnesslab-release:'+registration.scope+':'+id;
+        const keys=await caches.keys();
+        if(registration.active.state!=='activated'||!keys.includes(name)||keys.some(key=>key.startsWith('fitnesslab-experience-')))return false;
+        const cache=await caches.open(name);
         const entries=new Set((await cache.keys()).map(request=>request.url));
-        return paths.every(path=>entries.has(new URL(path+'?fitlab-build='+id,registration.scope).href));
+        return entries.size===paths.length&&paths.every(path=>entries.has(new URL(path+'?fitlab-build='+id,registration.scope).href));
       },{id:release.id,paths:Object.keys(release.files)})).toBe(true);
+    }
+    if(verifyRelease){
+      await checkRelease();
       networkAvailable=false;
     }
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator('#appVersion')).toHaveText('EXP 1.6.2 EVOLUTION 4.0 · PWA 10');
     await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
-    if(previousVersion.startsWith('3.5')){
+    if(heroUpdate){
+      expect(await canonical(page)).toEqual(prior);
       await page.getByRole('button',{name:/Erlebnis entdecken/}).click();
       const story=page.locator('fitlab-design-story');
       await expect(story.locator('main section')).toHaveCount(5);
@@ -1288,13 +1303,27 @@ test(`Atlas V2 real service worker update from ${previousVersion} keeps data and
     }
     const bookOffline=studioUpdate?addStudioMeal:addMeal;
     await bookOffline(page,'Post-update offline 2.2',116);
+    const written=heroUpdate?await canonical(page):null;
     await page.reload();
     await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
+    if(heroUpdate){
+      expect(await canonical(page)).toEqual(written);
+      await context.close();
+      context=await launchHero(true);
+      page=await context.newPage();
+      const response=await page.goto(launch);
+      expect(response.fromServiceWorker()).toBe(true);
+      expect(await page.evaluate(()=>navigator.onLine)).toBe(false);
+      await expect(page.locator('#xpIDBBootOverlay')).toHaveCount(0);
+      await checkRelease();
+      expect(await canonical(page)).toEqual(written);
+    }
     expect(Object.values((await canonical(page)).log).flat().map(x=>[x.n,x.g])).toEqual([
       ['Pre-update synthetic 2.1',115],['Post-update offline 2.2',116]
     ]);
   }finally{
     await context?.close();
+    if(heroUpdate)fs.rmSync(profile,{recursive:true,force:true});
     await new Promise(resolve=>server.close(resolve));
   }
 });
