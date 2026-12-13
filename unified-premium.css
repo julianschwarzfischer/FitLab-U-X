@@ -218,6 +218,8 @@ body[data-premium-avatar=f] .plan-photo{--plan-photo:url('premium/assets/1723fd1
 #studioChrome [aria-current=page]{background:#384935;color:white}
 body[data-studio-nav]>.nav,body[data-studio-nav] #xpBack button{display:none!important}
 body[data-studio-nav]{--app-nav-height:var(--studio-dock-height,64px);padding-bottom:var(--studio-dock-height,64px)}
+#xpNextSaveStatus{pointer-events:none}
+body[data-studio-nav]:not([data-premium-area=workout]) #xpNextSaveStatus{bottom:calc(var(--studio-dock-height,64px) + 8px)!important}
 body[data-training-landing] #trainingout{display:none!important}
 body[data-training-landing] #training #xpTrainingChoice,body[data-training-landing] #training #xpPremiumTraining{display:block!important}
 
@@ -255,6 +257,11 @@ body[data-premium-area=training]:is([data-training-view=plan],[data-training-vie
 body[data-premium-area=training][data-training-view=history] #trainingout:has(#xpTrainingHistory)>:not(#xpTrainingHistory){display:none!important}
 .training-gear-sheet{width:min(94vw,440px);max-height:82dvh;overflow:auto;color:#f4f5ea;background:#243024;border:1px solid #819573;border-radius:20px;padding:18px;font:inherit}
 .training-gear-sheet h2,.training-gear-sheet p{margin:0 0 10px}.training-gear-sheet label{display:flex;align-items:center;min-height:44px;gap:10px}.training-gear-sheet input{width:auto}.training-gear-sheet footer{display:flex;gap:8px}.training-gear-sheet::backdrop{background:#101510a8}
+.training-gear-sheet{scroll-padding-block:6px}
+.training-gear-sheet footer button{background:#293829;color:#f5f4ed;border:1px solid #819573}
+.training-gear-sheet footer button[type=submit]{background:#dce7d7;color:#172218;border-color:#dce7d7}
+.training-gear-sheet footer button:focus-visible{outline:2px solid #dfeccd;outline-offset:-4px}
+.training-gear-sheet footer button[type=submit]:focus-visible{outline-color:#172218}
 
 body[data-training-view=plan][data-premium-area=training] #training #trainingout>[data-plan-start]{display:block}
 

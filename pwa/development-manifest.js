@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-36f20467338ecbf4b3c2",
+  "id": "4.0-4ac199739253ca28ee21",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -100,7 +100,7 @@ const RELEASE={
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
     "premium/studios.js": "sha256-mFClromwju0+gtpHuKnLw8AWt7fZmMmCbm2SnFuRfgM=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
-    "unified-premium.css": "sha256-N8oJWDGqOFrHbVp+wCpn+eSmZKgVzHpMRYemEjrl0aU=",
+    "unified-premium.css": "sha256-1NdZGOYC/5dbL33OqKFBCtUvI4dZtmKpWR6w6k3wBN0=",
     "unified-premium.js": "sha256-Acn6MSUNW2Ut373EDHBarDSwsvDnGw/SCL5luQB/IUY="
   }
 };
