@@ -1504,7 +1504,7 @@ let xpPrefs={name:'',tiles:[...xpDefault],avatar:''};try{let v=JSON.parse(fitSto
 let xpView='home',xpSide='front',xpMuscles=new Set(),xpAvatar='',xpShowPrefs=false,xpMuscleMode=false;
 // Visual preference is independent of the profile used for calculations.
 // Avatar preference is initialized only after the authoritative IndexedDB profile has loaded.
-function xpProfileReady(){let p=state.p;return p.weight!==''&&p.height!==''&&p.age!==''&&+p.weight>=35&&+p.weight<=300&&+p.height>=120&&+p.height<=230&&+p.age>=18&&+p.age<=100&&['m','f'].includes(p.sex)&&p.goals.length>0;}
+function xpProfileReady(p=state.p){return p.weight!==''&&p.height!==''&&p.age!==''&&+p.weight>=35&&+p.weight<=300&&+p.height>=120&&+p.height<=230&&+p.age>=18&&+p.age<=100&&['m','f'].includes(p.sex)&&p.goals.length>0;}
 function xpSetup(){tab('profile');document.getElementById('goals').scrollIntoView({block:'center'});}
 const xpIcon=(k)=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="xpIcon" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${({nutrition:'<path d="M5 3v8m4-8v8m-4-3h4m-2 3v10M18 3c-3 2-4 7-2 10h3V3zm1 10v8"/>',protein:'<path d="M7 14V8l3-4 4 2-2 4 3 2c4-3 7 1 5 5-2 4-9 4-13 0"/>',fiber:'<path d="M5 20C5 8 12 3 20 4c0 11-5 16-13 13M5 20l10-10"/>',training:icons61.training,water:'<path d="M12 3C9 8 5 12 5 16a7 7 0 0 0 14 0c0-4-4-8-7-13z"/>',weight:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 9a5 5 0 0 1 10 0m-5 0 2-3"/>',waist:'<path d="M7 3c3 5 3 6 0 10l-2 8m12-18c-3 5-3 6 0 10l2 8M7 13h10"/>',recovery:'<path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11z"/>',coach:'<path d="M4 5h16v12h-9l-5 4v-4H4zM8 10h8m-8 3h5"/>',progress:'<path d="M4 20V4m0 16h16M7 15l5-5 4 2 5-7"/>',check:'<path d="M3 12h4l3-7 4 14 3-7h4"/>',scan:'<path d="M3 8V3h5m8 0h5v5m0 8v5h-5m-8 0H3v-5M7 7v10m3-10v10m4-10v10m3-10v10"/>',settings:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="var(--surface)"/><circle cx="15" cy="12" r="2" fill="var(--surface)"/><circle cx="10" cy="18" r="2" fill="var(--surface)"/>'})[k]||icons61.profile}</svg>`;
 function xpSavePrefs(){try{fitStore161.setItem(xpKey,JSON.stringify(xpPrefs))}catch{alert('Cockpit konnte nicht gespeichert werden.')}}
@@ -1927,6 +1927,10 @@ xpHomeMarkup=function(){let result=xp161aHomeBase.apply(this,arguments);const ga
 
 // 1.6.2-A – semantic input validation; strict calendar dates and shared profile limits.
 function xpADate(d){if(typeof d!=='string'||!/^(?:19|20|21)\d{2}-\d{2}-\d{2}$/.test(d))return false;const [y,m,day]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,day));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===day}
+const profileTrainingEnvironments=['home','gym','outside'];
+function validProfileTrainingEnvironments(places){
+ return Array.isArray(places)&&places.every(place=>profileTrainingEnvironments.includes(place))&&new Set(places).size===places.length;
+}
 function xpAValidDomain(s){
  if(!s||!s.p||!s.log||!s.water||!xpAPlain(s.p)||!xpAPlain(s.log)||!xpAPlain(s.water))return false;
  if(s.dayConfirmationReviews!==undefined&&(!xpAPlain(s.dayConfirmationReviews)||!Object.entries(s.dayConfirmationReviews).every(([d,events])=>
@@ -1934,6 +1938,7 @@ function xpAValidDomain(s){
    e.from===true&&['complete','missing','unknown'].includes(e.reason)&&e.to===(e.reason==='complete')))))return false;
  const p=s.p;
  const validGear=ids=>Array.isArray(ids)&&ids.every(id=>Number.isInteger(id)&&id>=0&&id<equipment.length);
+ if(p.trainingEnvironments!==undefined&&!validProfileTrainingEnvironments(p.trainingEnvironments))return false;
  if(p.trainingGear&&(!xpAPlain(p.trainingGear)||Object.entries(p.trainingGear).some(([place,ids])=>!['gym','home'].includes(place)||!validGear(ids))))return false;
  const setting=s.trainingDraft?.setting;
  if(setting&&(!['gym','home'].includes(setting.place)||!validGear(setting.equipment)))return false;
@@ -3472,7 +3477,12 @@ function studioRouteRead(route,options={}){
  if(route==='settings')return {name:xpPrefs.name,theme:xpDisplayTheme};
  if(route==='cockpit')return {tiles:xpPrefs.tiles.filter(xpAllowed),metrics:Object.fromEntries(Object.entries(xpMetrics).filter(([key])=>xpAllowed(key)))};
  if(route==='recovery')return {date:dateKey(),today:xpAClone(xpToday()),days:xpAClone(coachData().days||{}),guidance:recoveryHTML(),blocked:xpSafetyDecision().training.locked};
- if(route==='identity')return xpAClone({profile:state.p,avatar:xpPrefs.avatar,selects,fields});
+ if(route==='identity'){
+  const decision=xpProfileReady()?xpSafetyDecision():null;
+  const calorieTarget=decision?.recommendationsAllowed?decision.target.k:null;
+  const environments=selects.find(([key])=>key==='place')[2].filter(([key])=>profileTrainingEnvironments.includes(key));
+  return xpAClone({profile:state.p,avatar:xpPrefs.avatar,selects,fields,calorieTarget,environments});
+ }
  if(route!=='progress')throw TypeError('Unbekannte Ansicht');
  const {period,metric,section}=options;
  if(![0,7,14,30,90].includes(period))throw TypeError('Ungültiger Zeitraum');
@@ -3491,15 +3501,16 @@ function studioRouteRead(route,options={}){
  const markup=section==='Körper'?body():section==='Training'?training():section==='Ernährung'?nutrition():body()+training()+nutrition();
  return {markup,portrait:!data.days.length?'n':(xpPrefs.avatar||state.p.sex)==='m'?'m':'f'};
 }
-async function studioSaveProfile(patch,expected,avatar){
+async function studioSaveProfile(patch,expected,avatar,{setup=false}={}){
  if(xpABlocked||!xpIDBReady||!xpAEqual(expected,state.p))throw Error('Das Profil wurde geändert. Bitte erneut öffnen.');
- const candidate={...state.p};
+ const wasReady=xpProfileReady(),candidate={...state.p};
  for(const [name,,min,max] of fields){
   const raw=patch[name],value=Number(raw);
   if(typeof raw!=='string'||raw!==''&&(!Number.isFinite(value)||value<min||value>max))throw Error('Bitte prüfe die Körperdaten.');
   candidate[name]=raw===''||['bodyfat','waist'].includes(name)?raw:value;
  }
  for(const [name,,options] of selects){
+  if(name==='place')continue;
   if(!options.some(([value])=>value===patch[name]))throw Error('Bitte prüfe Alltag und Training.');
   candidate[name]=patch[name];
  }
@@ -3518,6 +3529,13 @@ async function studioSaveProfile(patch,expected,avatar){
   candidate[key]=[...new Set(patch[key])];
  }
  if(candidate.equipment.length>1)candidate.equipment=candidate.equipment.filter(id=>id!==0);
+ // Profile metadata only. Training still resolves its location from the existing place field.
+ if(!validProfileTrainingEnvironments(patch.trainingEnvironments))throw Error('Ungültige Trainingsumgebung.');
+ const legacyPlaces=profileTrainingEnvironments.includes(candidate.place)?[candidate.place]:[];
+ const displayedLegacyPlaces=setup&&candidate.place==='home'?[]:legacyPlaces;
+ const completed=!wasReady&&xpProfileReady(candidate);
+ if(completed||candidate.trainingEnvironments!==undefined||!xpAEqual(patch.trainingEnvironments,displayedLegacyPlaces))
+  candidate.trainingEnvironments=[...patch.trainingEnvironments];
  const snapshot={...state,p:candidate};
  if(!validBackup(snapshot)||!xpAValidDomain(snapshot))throw Error('Die Profilangaben sind unvollständig oder ungültig.');
  const previous=state.p;
@@ -3525,9 +3543,20 @@ async function studioSaveProfile(patch,expected,avatar){
  if(!await save()){state.p=previous;throw Error('Änderung konnte nicht gespeichert werden.');}
  if(avatar)xpSetSex(avatar);
  initProfile();render();
- return 'Profil gespeichert.';
+ return {message:'Profil gespeichert.',completed:completed&&xpProfileReady()};
 }
 function studioNavigateRoute(destination,{setup=false}={}){
+ if(destination==='setup-cockpit'){
+  studioHome('story');
+  xpPersonalSync();
+  const heading=document.querySelector('fitlab-personal-dashboard')?.shadowRoot.querySelector('#cockpit h2');
+  if(heading){
+   heading.tabIndex=-1;
+   heading.scrollIntoView({block:'center',behavior:'instant'});
+   heading.focus({preventScroll:true});
+  }
+  return;
+ }
  if(destination==='coach'){
   tab('today');
   xpOpen('coach');

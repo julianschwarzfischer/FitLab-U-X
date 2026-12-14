@@ -7,7 +7,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
   test('save stays touchable above the dock, safe area and keyboard',async({page})=>{
    await page.goto('/');
    const start=page.getByRole('button',{name:'Meine Reise starten',exact:true});
-   const profile=page.locator('fitlab-studio[data-setup]');
+   const profile=page.locator('fitlab-studio[data-route=identity]');
    const submit=profile.getByRole('button',{name:'Profil prüfen & speichern',exact:true});
    const chrome=page.locator('#studioChrome');
    const dock=chrome.locator('nav');
@@ -71,7 +71,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
    await expect(dock).toBeHidden();
    const keyboard=await clear();
    await page.touchscreen.tap(keyboard.x,keyboard.y);
-   await expect(profile.locator('#status')).toContainText('Über Story kommst du zu deinem Cockpit.');
+   await expect(profile.getByRole('heading',{name:'Dein Weg beginnt jetzt.'})).toBeFocused();
    const saved=await record();
    expect(saved.p).toMatchObject({weight:84,height:178,age:39,sex:'f',goals:[2]});
    expect({...saved,p:empty.p}).toEqual(empty);
@@ -85,13 +85,19 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
     window.scrollBy(0,340);
    });
    await expect(dock).toBeVisible();
+   await profile.getByRole('button',{name:'Zum Cockpit',exact:true}).tap();
+   await expect(page.locator('fitlab-personal-dashboard').getByRole('heading',{name:'Alles im Cockpit.'})).toBeFocused();
+   await page.goto('/?bereich=identity');
+   const editable=page.locator('fitlab-studio[data-route=identity]');
+   await expect(editable.getByRole('heading',{name:/Personal\s*Identity/i})).toBeVisible();
+   await page.evaluate(()=>window.scrollBy(0,340));
    const scrolled=await clear();
    expect(scrolled.scroll).toBeGreaterThan(0);
    await page.touchscreen.tap(scrolled.x,scrolled.y);
-   await expect(profile.locator('#status')).toContainText('Über Story kommst du zu deinem Cockpit.');
+   await expect(editable.locator('#status')).toHaveText('Profil gespeichert.');
    expect(await record()).toEqual(saved);
    await chrome.getByRole('button',{name:'Zurück',exact:true}).tap();
-   await expect(page.locator('fitlab-personal-dashboard')).toBeVisible();
+   await expect(page.locator('fitlab-studio[data-route=settings]')).toBeVisible();
    expect(await record()).toEqual(saved);
   });
  });

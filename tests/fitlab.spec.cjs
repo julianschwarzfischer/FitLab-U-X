@@ -3586,7 +3586,7 @@ test('28A First Launch: offline restart restores a draft and a saved profile ski
   await identity.getByLabel('Alter (Jahre)',{exact:true}).fill('39');
   await identity.locator('#body select').selectOption('f');
   await identity.getByRole('button',{name:'Profil prüfen & speichern'}).tap();
-  await expect(identity.locator('#status')).toContainText('Über Story kommst du zu deinem Cockpit.');
+  await expect(identity.getByRole('heading',{name:'Dein Weg beginnt jetzt.'})).toBeFocused();
   const saved=await canonical(page);
   expect(saved.p).toMatchObject({weight:84,height:178,age:39,sex:'f',goals:[2],equipment:[1]});
   expect({...saved,p:before.p}).toEqual(before);

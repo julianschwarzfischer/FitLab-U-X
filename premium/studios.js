@@ -159,13 +159,39 @@ window.fitLabStudios=(()=>{
      };
      const entries=Object.fromEntries(model.selects.map(([name,,items])=>[name,items]));
      bind(selectors[0],'activity',entries.activity);replace(numeric[0],'sleep',entries.sleep);
-     for(const [i,key] of ['experience','place','kind'].entries())bind(selectors[i+1],key,entries[key]);
+     bind(selectors[1],'experience',entries.experience);bind(selectors[2],'kind',entries.kind);
      bind(numeric[1],'days');bind(numeric[2],'minutes');replace(numeric[3],'intensity',entries.intensity);
-     bind($('#equipment input[type=text]'),'extra');bind($('#equipment textarea'),'limits');bind($('#adjust'),'adjust');
-     $('#adjust').oninput=()=>{$('#delta').textContent=$('#adjust').value+' kcal';};$('#adjust').oninput();
-     $('#adjust').closest('section').querySelector('button').onclick=()=>{
-      $('#adjust').value=0;
-      $('#adjust').dispatchEvent(new Event('input',{bubbles:true}));
+     const environmentGroup=$('#training-environments .chips');
+     const environmentKeys=model.environments.map(([key])=>key);
+     const legacyPlace=draft?.values.place??model.profile.place;
+     const noPlaceChosen=setup&&!draft&&legacyPlace==='home';
+     const selectedPlaces=values.trainingEnvironments??(!noPlaceChosen&&environmentKeys.includes(legacyPlace)?[legacyPlace]:[]);
+     environmentGroup.innerHTML=model.environments.map(([key,label])=>
+      `<label class="chip"><input type="checkbox" value="${escape(key)}">${escape(label)}</label>`).join('');
+     for(const input of environmentGroup.querySelectorAll('input'))input.checked=selectedPlaces.includes(input.value);
+     bind($('#equipment input[type=text]'),'extra');bind($('#equipment textarea'),'limits');
+     const adjustment=$('#adjust');
+     // Older profiles can contain an offset outside the original slider's steps.
+     adjustment.min=Math.min(-300,Number(values.adjust));
+     if(Number(values.adjust)%50!==0)adjustment.step='any';
+     bind(adjustment,'adjust');
+     const formatNumber=value=>value.toLocaleString('de-DE',{maximumFractionDigits:2});
+     function showAdjustment(){
+      const offset=adjustment.valueAsNumber;
+      const amount=(offset>0?'+':'')+formatNumber(offset);
+      $('#delta').textContent=offset?'Manuell · '+amount+' kcal pro Tag':'Standard · keine manuelle Anpassung';
+      $('#reset-adjust').disabled=offset===0;
+     }
+     function showCalorieTarget(){
+      $('#calorie-target').textContent=model.calorieTarget===null
+       ?'Für dein gespeichertes Profil ist derzeit kein berechnetes Kalorienziel verfügbar.'
+       :'Berechnetes Tagesziel für dein gespeichertes Profil · '+formatNumber(model.calorieTarget)+' kcal pro Tag';
+     }
+     adjustment.oninput=showAdjustment;showAdjustment();showCalorieTarget();
+     $('#reset-adjust').onclick=()=>{
+      adjustment.value=0;
+      adjustment.dispatchEvent(new Event('input',{bubbles:true}));
+      adjustment.focus();
      };
      root.querySelectorAll('[name=avatar]').forEach((input,i)=>{
       input.value=['m','f'][i];
@@ -178,6 +204,7 @@ window.fitLabStudios=(()=>{
      const collect=()=>{
       const patch=Object.fromEntries(Object.entries(bindings).map(([key,element])=>[key,element.type==='checkbox'?element.checked:element.value]));
       for(const [key,controls] of Object.entries(groups))patch[key]=controls.flatMap((input,index)=>input.checked?[index]:[]);
+      patch.trainingEnvironments=[...environmentGroup.querySelectorAll('input:checked')].map(input=>input.value);
       return {patch,avatar:root.querySelector('[name=avatar]:checked')?.value};
      };
      const persistDraft=({patch,avatar})=>{
@@ -196,17 +223,28 @@ window.fitLabStudios=(()=>{
        dirty=!persistDraft(collect());
       });
      }
+     $('#open-cockpit').onclick=()=>navigate('setup-cockpit');
      form.onsubmit=event=>{
       event.preventDefault();
+      if(working)return;
       const input=collect();
       return run(event.submitter,async()=>{
-       const message=await commands.profile(input.patch,model.profile,input.avatar);
-       model.profile=read('identity').profile;
+       const {message,completed}=await commands.profile(input.patch,model.profile,input.avatar,{setup});
+       Object.assign(model,read('identity'));
+       showCalorieTarget();
        if(!setup)return message;
-       if(!persistDraft(collect()))return message+' Der Entwurf konnte nicht aktualisiert werden.';
-       return commands.readSetupDraft()
+       const draftUpdated=persistDraft(completed?input:collect());
+       if(completed&&host===owner){
+        for(const selector of ['#top','.jump','form','.foot'])$(selector).hidden=true;
+        owner.dataset.profileCompleted='';
+        $('#profile-completed').hidden=false;
+        window.scrollTo({top:0,behavior:'instant'});
+        $('#profile-completed-title').focus({preventScroll:true});
+        return message;
+       }
+       return draftUpdated
         ?message+' Ergänze Ziel, Gewicht, Größe, Alter und Geschlecht, um die Einrichtung abzuschließen.'
-        :message+' Über Story kommst du zu deinem Cockpit.';
+        :message+' Der Entwurf konnte nicht aktualisiert werden.';
       });
      };
     }else{
