@@ -1,7 +1,7 @@
 // The release packager embeds the manifest here so a worker update is self-contained.
 const RELEASE={
-  "id": "4.0-4119284df855416c715e",
-  "directory": "releases/4.0-4119284df855416c715e/",
+  "id": "4.0-128fff1a9afd64559b43",
+  "directory": "releases/4.0-128fff1a9afd64559b43/",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
     "cinematic.css": "sha256-K1JaCoFLC6moxOgOLUPvT6snQPJrgOeO9u8qP4fmeMk=",
@@ -12,7 +12,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-S86W/R9RB//gQze0BQO1PrHfW9/j4Q+PJ8zSbYQ97fg=",
+    "index.html": "sha256-zRAXeOnVeDolYVs3mKFw1XBjScCmqUlTKBbY/V7YQMM=",
     "manifest.json": "sha256-ThdbJ50K04xfddNzksxwl7bOfVjrpkJ/KzxFriW3dgk=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -83,7 +83,7 @@ const RELEASE={
     "nutrition/recipes/R030.webp": "sha256-jMrGD1eXjlwvqvc5sJmjVUD80KYxwLZPZ7E78rB5cCM=",
     "nutrition/reference.css": "sha256-SWtQ43swVsXqHmWfk8IE03LeGEd+r5pqCZYJDoMZzGI=",
     "nutrition/safety.js": "sha256-q0EF5MSQxEk3pJh6QcwU1EYCqOwDRpHaxAZ11yS7hIk=",
-    "personal-dashboard.js": "sha256-/3zacaV81LsRSspUJPpSUzWbTfsMfw04R6/30kvhA2o=",
+    "personal-dashboard.js": "sha256-3EVxIDRL5YVNcUynUIBJySzkTWJAel9ohXGYTKBFIKs=",
     "premium-ux.css": "sha256-3rEBlij5ARpnbcEnXi8oixmvrAJWSlEYhXuWWgxflRI=",
     "premium/assets/1723fd1f2d52eef3.webp": "sha256-FyP9Hy1S7vPsgAGqP5sUJHOvUpnudL10Jm4T2tlfkoQ=",
     "premium/assets/4f3d3ee4590dbddd.webp": "sha256-Tz0+5FkNvd10wMOZvxpwrx5eNejR0eBC2wy12d6ilHg=",
@@ -94,12 +94,12 @@ const RELEASE={
     "premium/food-studio.css": "sha256-ephLCGcCmSt9lf0TIEZ5u1npRZABd1Vl8VecLyHnjGw=",
     "premium/food-studio.html": "sha256-H7PTlv+s6KpvwyKZvBxXfJYGWfQH82m5rjZtrBkG2Fo=",
     "premium/food-studio.js": "sha256-A8rNb33PLtKoVXl3TZCSygd95SiB7BscRBxzzjZoG28=",
-    "premium/identity.html": "sha256-BrQzMok7jIUfPLFwEDzt/XSNifDxiDlr05xf+6LRvxc=",
+    "premium/identity.html": "sha256-hTd8Y38SvIN/3MJcWL85P9BqG20Q2ldgIA+YNLPFLJY=",
     "premium/navigation.js": "sha256-ML0s8Av5w10i9UncDo1sDnKSVsDWobPbrg64WmGWxUE=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
     "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
-    "premium/studios.js": "sha256-mFClromwju0+gtpHuKnLw8AWt7fZmMmCbm2SnFuRfgM=",
+    "premium/studios.js": "sha256-vyQeiWGThnkfPx2jMBzsYvTOBs5TA+2n9PTz/W3QzqU=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
     "unified-premium.css": "sha256-1NdZGOYC/5dbL33OqKFBCtUvI4dZtmKpWR6w6k3wBN0=",
     "unified-premium.js": "sha256-Acn6MSUNW2Ut373EDHBarDSwsvDnGw/SCL5luQB/IUY="
