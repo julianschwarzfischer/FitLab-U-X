@@ -36,7 +36,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
    await page.goto('/');
    await page.waitForFunction(()=>xpIDBReady);
    const before=await page.evaluate(async()=>{
-    Object.assign(state.p,{weight:80,height:180,age:40,sex:'m',goals:[0],place:'home',equipment:[1]});
+    Object.assign(state.p,{weight:80,height:180,age:40,sex:'m',goals:[0],place:'home',equipment:[1],trainingGear:{home:[1]}});
     if(!await save('replace'))throw Error(xpALastError);
     render();
     return xpIDBRead();
@@ -90,7 +90,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
    await expect.poll(()=>dock.evaluate(el=>el.offsetHeight)).toBe(87);
    await expect.poll(async()=>(await clearance()).dock).toBe(8);
    const expected=structuredClone(before);
-   expected.p.equipment=[1,2];
+   expected.p.trainingGear.home=[1,2];
    expect(await record()).toEqual(expected);
 
    // This point lay inside the old 17 px overlap above the Recovery button.

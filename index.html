@@ -245,6 +245,9 @@ const fitStore161={
  setItem:(k,v)=>xp161NativeStorage.setItem(xp161Namespace+k,v),
  removeItem:k=>xp161NativeStorage.removeItem(xp161Namespace+k)
 };
+const profileTrainingEnvironments=['home','gym','outside'];
+const trainingPlacePreference='fitnesslab-training-last-place';
+const contextualTraining=new URLSearchParams(location.search).get('ansicht')!=='klassisch';
 const defaults={p:{goals:[0,1,2],priority:'auto',weight:90,height:178,age:39,sex:'m',bodyfat:'',waist:'',activity:'1.25',sleep:'7.5',experience:'beginner',place:'home',kind:'mix',days:4,minutes:60,intensity:'5',equipment:[],extra:'',limits:'',restricted:false,adjust:0},log:{},favorites:[],water:{},recipes:[]};// Bootstrap from safe defaults only. Legacy fitness data is read and validated only inside xpIDBInit, after opening IndexedDB.
 let state=structuredClone(defaults);state.p={...state.p,weight:'',height:'',age:'',sex:'',goals:[]};state.recipes ||= [];state.waterGoal=2500;// 1.6.2-A – coordinated writes. Never overwrite another tab's newer data silently.
 const xpAKey='fitnesslab-experience-v1';
@@ -511,7 +514,11 @@ async function xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation=nu
      }
      conflicts.push(c);
     }
-    if(conflicts.length)throw Error('Gleichzeitige Änderung derselben Daten ('+conflicts.slice(0,3).map(c=>c.path.join('.')).join(', ')+'). Keine Daten überschrieben.');
+    if(conflicts.length){
+     const error=Error('Gleichzeitige Änderung derselben Daten ('+conflicts.slice(0,3).map(c=>c.path.join('.')).join(', ')+'). Keine Daten überschrieben.');
+     if(mode==='training-gear')error.name='TrainingGearConflict';
+     throw error;
+    }
   }
     if(mode!=='replace')for(const [date,details] of Object.entries(snapshot.coach?.days||{})){
    if(details.complete&&!baseline.coach?.days?.[date]?.complete
@@ -561,7 +568,8 @@ async function xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation=nu
      if(diaryOperation)diaryDates.add(diaryOperation.date);
      xp22DiaryCommit(merged,remote,diaryDates,writeDate,recordedAt);
     }
-    if(mode==='training-gear'&&remote.trainingDraft)throw Error('Offenes Training zuerst abschließen. Ausstattung wurde nicht geändert.');
+    if(mode==='training-gear'&&remote.trainingDraft)
+     throw Object.assign(Error('Offenes Training zuerst abschließen.'),{name:'TrainingGearConflict'});
     if(mode!=='replace'&&merged.trainingDraft&&merged.trainingDraft.started!==remote.trainingDraft?.started){
      const gate=xpSafetyDecision(merged).training;
      const engine=fitLabGoalIntelligence;
@@ -588,10 +596,19 @@ function save(mode='merge',waterOperation=null,diaryOperation=null,review=null){
   try{
    const merged=await xpACommit(snapshot,baseline,mode,waterOperation,diaryOperation,txn,writeDate,recordedAt,review);
    xpABaseline=xpAClone(merged);
+   if(mode!=='replace'&&merged.trainingDraft?.setting&&merged.trainingDraft.started===snapshot.trainingDraft?.started&&
+      merged.trainingDraft.started!==baseline.trainingDraft?.started){
+    rememberTrainingPlace(merged.trainingDraft.setting.place);
+    trainingVisitGear=undefined;
+   }
    if(xpAPending===1){xpAQueuedBaseline=xpAClone(merged);if(xpAEqual(state,snapshot))state=xpAClone(merged);}
    xpDiagEvent('save-success',txn,{storageHash:xpDiagDigest(merged),rows:xpDiagRows(merged)});xpIDBSignal();
    return true;
   }catch(err){xpDiagEvent('save-failure',txn,{message:String(err.message||err)});if(err.name==='DayReviewConflict'||err.name==='RecipeGuardError'){if(xpAPending===1)xpAQueuedBaseline=xpAClone(xpABaseline);throw err}
+    if(err.name==='TrainingGearConflict'){
+     if(xpAPending===1)xpAQueuedBaseline=xpAClone(xpABaseline);
+     return false;
+    }
     if(err.name==='TrainingGuardError'){
      if(state.trainingDraft?.started===snapshot.trainingDraft?.started){
       if(Object.hasOwn(xpABaseline,'trainingDraft'))state.trainingDraft=xpAClone(xpABaseline.trainingDraft);
@@ -957,18 +974,33 @@ $('barcodePhoto').onchange=async e=>{const file=e.target.files[0];if(!file)retur
 const exs=[
 ['sq','Kniebeuge','legs',[], 'Füße stabil, Knie in Richtung der Zehen, nur schmerzfreie Tiefe.'],['gs','Goblet Squat','legs',[1,5],'Gewicht vor der Brust, kontrolliert absenken.'],['lp','Beinpresse','legs',[10],'Rücken anlehnen, Knie nicht durchdrücken.'],['lu','Rückwärts-Ausfallschritt','legs',[],'Langsam zurücktreten und stabil bleiben.'],['gl','Beckenheben','hinge',[],'Gesäß anspannen, Rücken neutral halten.'],['rd','Rumänisches Kreuzheben','hinge',[1,2,5],'Hüfte nach hinten, Gewicht nah am Körper, Rücken neutral.'],['pu','Liegestütz an Wand oder Boden','push',[],'Körper stabil, Ellenbogen leicht nach innen.'],['bp','Kurzhantel-Bodendrücken','push',[1],'Ellenbogen kontrolliert zum Boden, Handgelenke neutral.'],['bb','Kurzhantel-Bankdrücken','push',[1,3],'Schulterblätter stabil, Füße am Boden.'],['cp','Brustpresse','push',[10,9],'Sitz passend einstellen, kontrolliert drücken.'],['row','Kurzhantelrudern','pull',[1],'Oberkörper stabil, Ellbogen zur Hüfte.'],['br','Rudern mit Band','pull',[6],'Band sicher befestigen, Schultern tief halten.'],['lr','Kabelrudern','pull',[8,10],'Rücken neutral, Zug ohne Schwung.'],['pl','Klimmzug (bei Bedarf unterstützt)','pull',[4],'Keine Schwungbewegung, kontrolliert ablassen.'],['wt','Bauchlage W-Heben','pull',[],'Arme leicht anheben, Nacken neutral. Ohne Zuggerät nur begrenzter Rückenreiz.'],['oh','Kurzhantel-Schulterdrücken','shoulder',[1],'Rumpf stabil, nicht ins Hohlkreuz gehen.'],['wl','Wall Slides','shoulder',[],'Arme langsam an der Wand hochführen, schmerzfrei.'],['db','Dead Bug','core',[],'Rücken stabil, Arm und Gegenbein langsam strecken.'],['pk','Unterarmstütz','core',[],'Rumpf stabil, ruhig atmen, bei Formverlust abbrechen.'],['walk','Zügiges Gehen','cardio',[],'Tempo so wählen, dass Sprechen noch möglich ist.'],['tm','Laufband / Walkingpad','cardio',[11,12],'Langsam beginnen, Sicherheitsclip nutzen falls vorhanden.'],['bike','Ergometer','cardio',[13],'Sattelhöhe einstellen, gleichmäßig treten.'],['cross','Crosstrainer','cardio',[14],'Aufrecht bleiben und gleichmäßig bewegen.'],['erg','Ruderergometer','cardio',[15],'Beine, Rumpf, Arme in dieser Reihenfolge einsetzen.'],['walkint','Gehintervalle','cardio',[],'Zwischen lockerem und etwas zügigerem Gehen wechseln; kein Sprint.'],['march','Gehen auf der Stelle','cardio',[],'Aufrecht stehen, Arme locker mitführen, kleine kontrollierte Schritte.'],['jog','Locker joggen / Gehen im Wechsel','cardio',[],'Nur bei vertrauter Laufbelastung beginnen, kurze lockere Laufphasen mit Gehpausen.'],['rope','Seilspringen in kurzen Intervallen','cardio',[16],'Nur bei vertrauter Sprungbelastung, niedrig springen und ausreichend Gehpausen einlegen.'],['mob','Sanfte Ganzkörpermobilität','mobility',[],'Schulterkreisen, Hüftbewegungen und lockere Rotation ohne Schmerz.']];
 const exBy=id=>exs.find(x=>x[0]===id);
-// A visit changes the training context only. Each new workout keeps its equipment snapshot.
-var trainingVisitPlace;
+// The selected environment is a local suggestion. Each started workout owns a snapshot.
+var trainingVisitPlace,trainingVisitGear;
+function trainingLocations(){
+ const p=state.p,configured=p.trainingEnvironments||[];
+ return [...configured,...profileTrainingEnvironments.filter(place=>!configured.includes(place))];
+}
+function rememberTrainingPlace(place){
+ try{fitStore161.setItem(trainingPlacePreference,place);}catch{}
+}
+function selectedTrainingPlace(){
+ if(trainingVisitPlace)return trainingVisitPlace;
+ try{
+  const recent=fitStore161.getItem(trainingPlacePreference);
+  if(profileTrainingEnvironments.includes(recent))return recent;
+ }catch{}
+ const {place,trainingEnvironments:preferred}=state.p;
+ if(profileTrainingEnvironments.includes(place)&&(!preferred?.length||preferred.includes(place)))return place;
+ return preferred?.[0]||'home';
+}
 function trainingSetting(){
- const p=state.p,primary=p.place==='gym'?'gym':'home';
- const draft=state.trainingDraft;
+ const p=state.p,draft=state.trainingDraft;
  if(draft?.setting)return draft.setting;
- if(draft)return {place:primary,equipment:p.equipment||[]};
- const place=trainingVisitPlace||primary;
- const saved=place===primary?p.equipment:p.trainingGear?.[place];
- const ids=Array.isArray(saved)&&(saved.length||place==='home')?saved:
-  place==='gym'?equipment.map((_,i)=>i).slice(1):[];
- return {place,equipment:ids};
+ if(draft)return {place:p.place==='gym'?'gym':'home',equipment:p.equipment||[]};
+ const place=selectedTrainingPlace();
+ const saved=p.trainingGear?.[place];
+ const equipment=trainingVisitGear?.place===place?trainingVisitGear.equipment:saved||(!contextualTraining&&!trainingVisitPlace?p.equipment:[]);
+ return {place,equipment};
 }
 function trainingGearFor(p){
  return p===state.p?trainingSetting().equipment:p.equipment;
@@ -1789,14 +1821,14 @@ function xp13Add(id){if(!xp13Eligible().some(e=>e[0]===id)||xp13Ids.includes(id)
 function xp13Remove(i){xp13Ids.splice(i,1);xp13Message='';xpRenderMuscles();}
 function xp13Swap(i,id){if(!xp13Eligible().some(e=>e[0]===id)||xp13Ids.includes(id))return;let next=[...xp13Ids];next[i]=id;if(xp13Estimate(next)>xp13Minutes)xp13Message='Diese Alternative überschreitet deine Zeit.';else{xp13Ids=next;xp13Message='';}xpRenderMuscles();}
 async function xp13Generate(){if(xp13Ids.length&&!await xpConfirm('Vorhandene Auswahl durch einen neuen Vorschlag ersetzen?',{title:'Trainingsauswahl ersetzen',action:'Neuen Vorschlag erstellen'}))return;xp13Ids=xp13Suggest();xp13Message=xp13Ids.length?'':'Keine passende Übung für diese Auswahl.';xpRenderMuscles();$('xp13Proposal')?.querySelector('button[onclick="xp13Start()"]')?.scrollIntoView({block:'center'});}
-function xp13Start(){if(!brand.modules.training||state.trainingDraft||!xp13Ids.length||!xpProfileReady()||!calc(state.p)||state.p.restricted||state.p.limits.trim()||recovery504().today)return alert('Training aktuell nicht verfügbar. Profil und Erholung prüfen.');if(xp13Ids.some(id=>!xp13Eligible().some(e=>e[0]===id))||xp13Estimate()>xp13Minutes)return alert('Übungsauswahl oder Zeit bitte erneut prüfen.');try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch{}let deload=weekActive504(),items=xp13Ids.map(id=>{let dose=xp13Dose(id),preset=coachPreset(id),ex=exBy(id);return {id,coachUsed504:!!preset&&!deload,pause:Math.max(dose.pause,preset?.pause||0),sets:Array.from({length:dose.sets},(_,i)=>{let prev=latest(id)?.sets.filter(v=>v.done)[i];return {reps:deload?0:preset?.reps??prev?.reps??0,weight:deload?0:preset?.weight??prev?.weight??0,done:false}})}});state.trainingDraft={setting:xpAClone(trainingSetting()),key:'xp13-custom',xp13:true,xp13Duration:xp13Estimate(),day:(new Date().getDay()+6)%7,date:dateKey(),type:'full',started:Date.now(),items};xpMuscleMode=false;xp13Ids=[];save();renderTraining();premiumDashboard();$('trainingout').scrollIntoView({block:'start'});}
+function xp13Start(){if(!brand.modules.training||state.trainingDraft||!xp13Ids.length||!xpProfileReady()||!calc(state.p)||state.p.restricted||state.p.limits.trim()||recovery504().today)return alert('Training aktuell nicht verfügbar. Profil und Erholung prüfen.');if(xp13Ids.some(id=>!xp13Eligible().some(e=>e[0]===id))||xp13Estimate()>xp13Minutes)return alert('Übungsauswahl oder Zeit bitte erneut prüfen.');try{audioCtx ||= new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume()}catch{}let deload=weekActive504(),items=xp13Ids.map(id=>{let dose=xp13Dose(id),preset=coachPreset(id),ex=exBy(id);return {id,coachUsed504:!!preset&&!deload,pause:Math.max(dose.pause,preset?.pause||0),sets:Array.from({length:dose.sets},(_,i)=>{let prev=latest(id)?.sets.filter(v=>v.done)[i];return {reps:deload?0:preset?.reps??prev?.reps??0,weight:deload?0:preset?.weight??prev?.weight??0,done:false}})}});state.trainingDraft={setting:xpAClone({...trainingSetting(),equipment:xp13Profile().equipment}),key:'xp13-custom',xp13:true,xp13Duration:xp13Estimate(),day:(new Date().getDay()+6)%7,date:dateKey(),type:'full',started:Date.now(),items};xpMuscleMode=false;xp13Ids=[];save();renderTraining();premiumDashboard();$('trainingout').scrollIntoView({block:'start'});}
 const xp13MuscleBase=xpRenderMuscles;xpRenderMuscles=function(){xp13MuscleBase();let root=$('xpMusclePanel');if(!root||root.hidden)return;let elig=xp13Eligible();xp13Ids=xp13Ids.filter(id=>!!exBy(id));if(xp13Mode==='free'){root.innerHTML='<div class="xpSectionHero"><div class="xpEyebrow">DEIN TRAINING</div><h3>Freies Training</h3><small>Wähle deine Übungen selbst.</small></div>';}else{root.querySelector('.xpHeading')?.remove();root.querySelector('.xpRecs')?.remove();root.querySelectorAll('button').forEach(b=>{if((b.getAttribute('onclick')||'').startsWith('xpOpenPlan('))b.remove()});[...root.querySelectorAll('small')].filter(x=>x.textContent.startsWith('Der bestehende Plan')).forEach(x=>x.remove());}
 const remaining=elig.filter(e=>!xp13Ids.includes(e[0]));
 const options=remaining.map(e=>`<option value="${e[0]}">${esc(e[1])}</option>`).join('');
 const addExercise=remaining.length
  ?`<label>Weitere Übung hinzufügen<select onchange="xp13Add(this.value)"><option value="">Bitte wählen</option>${options}</select></label>`
  :`<p role="status">${esc(xp13EmptyReason(elig))}</p>`;
-let box=document.createElement('div');box.className='xp13Builder';box.innerHTML=`<div class="xpEyebrow">DEINE EINHEIT</div><h3>Wie viel Zeit hast du?</h3><div class="xpChoices">${[20,30,45,60].map(n=>`<button class="secondary" aria-pressed="${xp13Minutes===n}" onclick="xp13Config('minutes',${n})">${n} Min.</button>`).join('')}</div><h3>Equipment</h3><div class="xpChoices"><button class="secondary" aria-pressed="${xp13Place==='profile'}" onclick="xp13Config('place','profile')">Mein Equipment</button><button class="secondary" aria-pressed="${xp13Place==='body'}" onclick="xp13Config('place','body')">Ohne Geräte</button></div><small>Trainingsort und Geräte im Profil ändern. Keine Geräte werden automatisch vorausgesetzt.</small>${xp13Mode==='muscle'?'<button class="xpFull" onclick="xp13Generate()">Trainingsvorschlag erstellen</button>':''}<div id="xp13Proposal"><h3>Deine Übungen · ${xp13Estimate()} Min.</h3>${xp13Ids.map((id,i)=>`<div class="xp13Exercise"><b>${i+1}. ${esc(exBy(id)[1])}</b><small>${xp13Dose(id).sets} × ${xp13Dose(id).reps} · ${xp13Dose(id).pause} s Pause</small>${!elig.some(e=>e[0]===id)?`<small role="status">Diese Übung ist aktuell nicht verfügbar. Bitte ${remaining.length?'tauschen oder ':''}entfernen.</small>`:''}<div class="xpChoices">${remaining.length?`<select aria-label="Übung ${i+1} austauschen" onchange="xp13Swap(${i},this.value)"><option value="${id}">Tauschen</option>${options}</select>`:''}<button class="secondary" aria-label="Übung ${i+1} entfernen" onclick="xp13Remove(${i})">×</button></div></div>`).join('')||'<small>Noch keine Übungen gewählt.</small>'}${addExercise}<p role="status">${esc(xp13Message|| (xp13Estimate()>xp13Minutes?'Auswahl bleibt erhalten. Bitte Zeit erhöhen oder Übungen entfernen.':xp131Invalid()&&remaining.length?'Bitte unpassende Übungen tauschen oder entfernen.':''))}</p>${xp13Mode==='muscle'?`<small>${[...xpMuscles].filter(k=>!xp13Ids.some(id=>(xpMap[k]||[]).includes(id))).map(k=>xpNames[k]).join(', ')?'Noch nicht abgedeckt: '+esc([...xpMuscles].filter(k=>!xp13Ids.some(id=>(xpMap[k]||[]).includes(id))).map(k=>xpNames[k]).join(', ')):''}</small>`:''}<button class="xpFull" ${!xp13Ids.length||xp131Invalid()||recovery504().today?'disabled':''} onclick="xp13Start()">Training starten</button><small>Geschätzte Dauer inklusive Aufwärmen. Dein Wochenplan bleibt unverändert.</small></div>`;root.append(box);let controls=box.querySelectorAll('.xpChoices');if(controls.length>=2){let config=document.createElement('div');config.className='xp131Config';let hs=box.querySelectorAll('h3');config.append(hs[0],controls[0],hs[1],controls[1]);root.querySelector('.xpSectionHero')?.after(config);}let p=box.querySelector('#xp13Proposal');if(p){let generate=box.querySelector('button[onclick="xp13Generate()"]');if(generate){generate.textContent=xp13Ids.length?'Vorschlag neu erstellen':'Vorschlag erstellen';generate.style.marginTop='6px';}}};
+let box=document.createElement('div');box.className='xp13Builder';box.innerHTML=`<div class="xpEyebrow">DEINE EINHEIT</div><h3>Wie viel Zeit hast du?</h3><div class="xpChoices">${[20,30,45,60].map(n=>`<button class="secondary" aria-pressed="${xp13Minutes===n}" onclick="xp13Config('minutes',${n})">${n} Min.</button>`).join('')}</div><h3>Equipment</h3><div class="xpChoices"><button class="secondary" aria-pressed="${xp13Place==='profile'}" onclick="xp13Config('place','profile')">Mein Equipment</button><button class="secondary" aria-pressed="${xp13Place==='body'}" onclick="xp13Config('place','body')">Ohne Geräte</button></div><small>Mein Equipment verwendet die Ausstattung für deinen heutigen Trainingsort.</small>${xp13Mode==='muscle'?'<button class="xpFull" onclick="xp13Generate()">Trainingsvorschlag erstellen</button>':''}<div id="xp13Proposal"><h3>Deine Übungen · ${xp13Estimate()} Min.</h3>${xp13Ids.map((id,i)=>`<div class="xp13Exercise"><b>${i+1}. ${esc(exBy(id)[1])}</b><small>${xp13Dose(id).sets} × ${xp13Dose(id).reps} · ${xp13Dose(id).pause} s Pause</small>${!elig.some(e=>e[0]===id)?`<small role="status">Diese Übung ist aktuell nicht verfügbar. Bitte ${remaining.length?'tauschen oder ':''}entfernen.</small>`:''}<div class="xpChoices">${remaining.length?`<select aria-label="Übung ${i+1} austauschen" onchange="xp13Swap(${i},this.value)"><option value="${id}">Tauschen</option>${options}</select>`:''}<button class="secondary" aria-label="Übung ${i+1} entfernen" onclick="xp13Remove(${i})">×</button></div></div>`).join('')||'<small>Noch keine Übungen gewählt.</small>'}${addExercise}<p role="status">${esc(xp13Message|| (xp13Estimate()>xp13Minutes?'Auswahl bleibt erhalten. Bitte Zeit erhöhen oder Übungen entfernen.':xp131Invalid()&&remaining.length?'Bitte unpassende Übungen tauschen oder entfernen.':''))}</p>${xp13Mode==='muscle'?`<small>${[...xpMuscles].filter(k=>!xp13Ids.some(id=>(xpMap[k]||[]).includes(id))).map(k=>xpNames[k]).join(', ')?'Noch nicht abgedeckt: '+esc([...xpMuscles].filter(k=>!xp13Ids.some(id=>(xpMap[k]||[]).includes(id))).map(k=>xpNames[k]).join(', ')):''}</small>`:''}<button class="xpFull" ${!xp13Ids.length||xp131Invalid()||recovery504().today?'disabled':''} onclick="xp13Start()">Training starten</button><small>Geschätzte Dauer inklusive Aufwärmen. Dein Wochenplan bleibt unverändert.</small></div>`;root.append(box);let controls=box.querySelectorAll('.xpChoices');if(controls.length>=2){let config=document.createElement('div');config.className='xp131Config';let hs=box.querySelectorAll('h3');config.append(hs[0],controls[0],hs[1],controls[1]);root.querySelector('.xpSectionHero')?.after(config);}let p=box.querySelector('#xp13Proposal');if(p){let generate=box.querySelector('button[onclick="xp13Generate()"]');if(generate){generate.textContent=xp13Ids.length?'Vorschlag neu erstellen':'Vorschlag erstellen';generate.style.marginTop='6px';}}};
 const xp13ChoiceBase=xpRenderTrainingChoice;xpRenderTrainingChoice=function(){xp13ChoiceBase();let root=$('xpTrainingChoice');if(!root||root.hidden||state.trainingDraft)return;let b=root.querySelector('button[aria-expanded]');if(b){const open=xpMuscleMode&&xp13Mode==='muscle';b.setAttribute('aria-expanded',String(open));b.textContent=open?'Muskelwahl schließen':'Individuelles Training · Avatar';b.setAttribute('onclick',open?'xpMuscleMode=false;xpRenderMuscles();xpRenderTrainingChoice()':"xp13SetMode('muscle')");}root.insertAdjacentHTML('beforeend','<button class="secondary xpFull" onclick="xp13SetMode(\'free\')">Freies Training · Übungen wählen</button>');};
 const xp13RenderBase=renderTraining;renderTraining=function(){xp13RenderBase();if(xp13Active()){let root=$('trainingout');root.querySelector('.week')?.remove();root.querySelectorAll('select[onchange^="swapExercise"]').forEach(e=>{e.previousElementSibling?.remove();e.remove()});let h=root.querySelector('.workPlanRow b');if(h)h.textContent='Individuelles Training';}};
 
@@ -1927,7 +1959,6 @@ xpHomeMarkup=function(){let result=xp161aHomeBase.apply(this,arguments);const ga
 
 // 1.6.2-A – semantic input validation; strict calendar dates and shared profile limits.
 function xpADate(d){if(typeof d!=='string'||!/^(?:19|20|21)\d{2}-\d{2}-\d{2}$/.test(d))return false;const [y,m,day]=d.split('-').map(Number);const t=new Date(Date.UTC(y,m-1,day));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===day}
-const profileTrainingEnvironments=['home','gym','outside'];
 function validProfileTrainingEnvironments(places){
  return Array.isArray(places)&&places.every(place=>profileTrainingEnvironments.includes(place))&&new Set(places).size===places.length;
 }
@@ -1939,9 +1970,9 @@ function xpAValidDomain(s){
  const p=s.p;
  const validGear=ids=>Array.isArray(ids)&&ids.every(id=>Number.isInteger(id)&&id>=0&&id<equipment.length);
  if(p.trainingEnvironments!==undefined&&!validProfileTrainingEnvironments(p.trainingEnvironments))return false;
- if(p.trainingGear&&(!xpAPlain(p.trainingGear)||Object.entries(p.trainingGear).some(([place,ids])=>!['gym','home'].includes(place)||!validGear(ids))))return false;
+ if(p.trainingGear&&(!xpAPlain(p.trainingGear)||Object.entries(p.trainingGear).some(([place,ids])=>!profileTrainingEnvironments.includes(place)||!validGear(ids))))return false;
  const setting=s.trainingDraft?.setting;
- if(setting&&(!['gym','home'].includes(setting.place)||!validGear(setting.equipment)))return false;
+ if(setting&&(!profileTrainingEnvironments.includes(setting.place)||!validGear(setting.equipment)))return false;
  const limits=[['weight',35,300],['height',120,230],['age',18,100],['days',0,7],['minutes',15,180],['adjust',-500,500]];
  for(const [key,min,max] of limits){if(['weight','height','age'].includes(key)&&p[key]==='')continue;const raw=p[key];if(raw===null||raw===undefined||typeof raw==='boolean'||(typeof raw==='string'&&!raw.trim()))return false;const v=Number(raw);if(!Number.isFinite(v)||v<min||v>max)return false}
  if(!Number.isInteger(Number(p.days))||!Number.isInteger(Number(p.age))||!Number.isInteger(Number(p.minutes)))return false;
@@ -3228,18 +3259,36 @@ const xpPremiumSurface=window.fitLabPremium?.attach({
   return {used:totals(date),target:xp22Target(date)};
  },
  reviewDayConfirmation,
- trainingSettings(){return {...trainingSetting(),labels:equipment,gate:xpBTrainingState()};},
- changeTrainingPlace(place){
-  if(!['home','gym'].includes(place)||state.trainingDraft||xpABlocked)return;
-  trainingVisitPlace=place;selectedTrainingDay=null;renderTraining();
+ trainingSettings(){
+  const setting=trainingSetting(),p=state.p;
+  return {...setting,labels:equipment,locations:trainingLocations(),gate:xpBTrainingState(),
+   saved:p.trainingGear?.[setting.place],legacy:p.equipment,temporary:trainingVisitGear?.place===setting.place};
  },
- async saveTrainingGear(place,ids,expected){
-  if(!xpIDBReady||xpABlocked||state.trainingDraft||!xpAEqual(trainingSetting(),expected)||place!==expected.place)return false;
-  if(!ids.every(id=>Number.isInteger(id)&&id>0&&id<equipment.length))return false;
-  const primary=state.p.place==='gym'?'gym':'home',values=ids.length?ids:[0];
+ changeTrainingPlace(place){
+  if(!profileTrainingEnvironments.includes(place)||state.trainingDraft||xpABlocked)return;
+  if(place!==selectedTrainingPlace())trainingVisitGear=undefined;
+  trainingVisitPlace=place;selectedTrainingDay=null;
+  rememberTrainingPlace(place);
+  renderTraining();
+ },
+ async saveTrainingGear(place,ids,expected,temporary){
+  if(!xpIDBReady||xpABlocked||xpAPending||state.trainingDraft||place!==trainingSetting().place||
+     !xpAEqual(state.p.trainingGear?.[place],expected)||!Array.isArray(ids)||
+     !ids.every(id=>Number.isInteger(id)&&id>0&&id<equipment.length))return false;
+  const values=[...new Set(ids)];
+  if(temporary){
+   trainingVisitGear={place,equipment:values};
+   if(xpMuscleMode)xp13Place='profile';
+   renderTraining();
+   return true;
+  }
   const before=state.p;
-  state.p=place===primary?{...before,equipment:values}:{...before,trainingGear:{...before.trainingGear,[place]:values}};
-  if(!await save('training-gear')){state.p=before;return false;}
+  state.p={...before,trainingGear:{...before.trainingGear,[place]:values}};
+  if(!await save('training-gear')){
+   state.p=before;
+   await xpIDBSynchronize();
+   return false;
+  }
   initProfile();render();return true;
  },
  openTrainingView(view){
@@ -3253,6 +3302,7 @@ const xpPremiumSurface=window.fitLabPremium?.attach({
    if(state.trainingDraft){$('xpTrainingReadHistory')?.remove();const el=document.createElement('section');el.id='xpTrainingReadHistory';el.innerHTML=historyHTML();$('training').append(el);}
    else xpShowTrainingHistory();
   }
+  xpPremiumSurface.sync();
   window.scrollTo({top:0,behavior:'instant'});
  },
  trainingWeek(){

@@ -3282,6 +3282,7 @@ for(const width of [320,390])test('Training Studio 22B at '+width+'px',async({pa
  await ready(page,'m',false);
  await page.evaluate(async()=>{
   state.p.equipment=[1];
+  state.p.trainingGear={home:[1],gym:[1,3,10]};
   state.trainingHistory=[{date:dateKey(),type:'full',origin:'custom',minutes:37,items:[{id:'bp',sets:[{reps:8,weight:14,done:true}]}]}];
   await save();xpPersonalNavigate('training');
  });
@@ -3309,7 +3310,8 @@ for(const width of [320,390])test('Training Studio 22B at '+width+'px',async({pa
  await expect(dialog.getByLabel('Kurzhanteln',{exact:true})).toBeChecked();
  await dialog.getByLabel('Trainingsmatte',{exact:true}).check();
  await dialog.getByRole('button',{name:'Speichern'}).click();
- await expect.poll(async()=>(await canonical(page)).p.equipment).toEqual([1,7]);
+ await expect.poll(async()=>(await canonical(page)).p.trainingGear.home).toEqual([1,7]);
+ expect((await canonical(page)).p.equipment).toEqual([1]);
  await button('Studio').click();await button('Ausstattung ändern').click();
  await expect(dialog.getByLabel('Hantelbank',{exact:true})).not.toBeChecked();
  await dialog.getByRole('button',{name:'Abbrechen'}).click();
@@ -3321,6 +3323,7 @@ for(const width of [320,390])test('Training Studio 22B at '+width+'px',async({pa
  }
  const expected=await page.evaluate(()=>makePlan(state.p)[selectedTrainingDay??xpPlanIndex(makePlan(state.p))].items.map(i=>i.id));
  await start.click();await expect(page.locator('#xpPremiumWorkout')).toBeVisible();
+ await expect.poll(async()=>(await canonical(page)).trainingDraft?.setting.place).toBe('gym');
  const draft=(await canonical(page)).trainingDraft;
  expect(draft.items.map(i=>i.id)).toEqual(expected);expect(draft.setting.place).toBe('gym');
  await dock.getByRole('button',{name:'Training',exact:true}).click();

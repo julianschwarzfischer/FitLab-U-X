@@ -18,7 +18,7 @@ for(const viewport of [{width:320,height:568},{width:390,height:844}]){
    await page.goto('/');
    await page.waitForFunction(()=>xpIDBReady);
    const date=await page.evaluate(async()=>{
-    Object.assign(state.p,{weight:80,height:180,age:40,sex:'m',goals:[0],place:'home',equipment:[1]});
+    Object.assign(state.p,{weight:80,height:180,age:40,sex:'m',goals:[0],place:'home',equipment:[1],trainingGear:{home:[1],gym:equipment.map((_,i)=>i).slice(1)}});
     const date=coachDate(-3);
     const target=calc(state.p);
     state.log[date]=[{_fid:'training-low-day',n:'Synthetische Mahlzeit',meal:'Frühstück',k:363.5,p:28,c:32.5,f:13.5,g:200}];

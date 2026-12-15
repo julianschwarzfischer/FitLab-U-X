@@ -34,34 +34,71 @@
    }
   });
   if(appNav)dockObserver.observe(appNav);
-  function editGear(){
-   const {place,equipment:ids,labels}=api.trainingSettings();
+  const places={home:'Zuhause',gym:'Studio',outside:'Draußen'};
+  const gymPreset=[1,2,3,4,8,9,10,11,13,14,15];
+  const gearGroups=[
+   ['Kraft und freie Gewichte','strength',[1,2,3,5]],
+   ['Stationen und Maschinen','station',[4,8,9,10,18]],
+   ['Ausdauer','cardio',[11,12,13,14,15,16]],
+   ['Zubehör','accessory',[6,7,17,19,20]]
+  ];
+  function editGear(temporary=false){
+   const {place,equipment:ids,labels,saved,legacy}=api.trainingSettings();
+   const selected=temporary?ids:saved||[];
    const dialog=document.createElement('dialog');
    dialog.className='training-gear-sheet';
    dialog.setAttribute('aria-labelledby','training-gear-title');
-   dialog.innerHTML=`<form><h2 id="training-gear-title">Ausstattung · ${place==='home'?'Zuhause':'Studio'}</h2><p>Wähle die Geräte für diesen Trainingsort. Ohne Auswahl trainierst du mit Körpergewicht.</p>
-    <div>${labels.slice(1).map((name,i)=>`<label><input type="checkbox" value="${i+1}" ${ids.includes(i+1)?'checked':''}> ${safe(name)}</label>`).join('')}</div>
-    <p role="status"></p><footer><button type="button">Abbrechen</button><button type="submit">Speichern</button></footer></form>`;
+   const groupMarkup=gearGroups.map(([category,shape,devices])=>`<fieldset class="gear-group"><legend>${category}</legend>
+    ${devices.map(id=>`<label class="gear-card"><input type="checkbox" value="${id}" ${selected.includes(id)?'checked':''}>
+      <span class="gear-symbol" data-shape="${shape}" aria-hidden="true"></span><span>${safe(labels[id])}</span></label>`).join('')}</fieldset>`).join('');
+   dialog.innerHTML=`<form><h2 id="training-gear-title">${temporary?'Nur für diese Einheit':'Ausstattung'} · ${places[place]}</h2>
+    <p>${temporary?'Wähle die Geräte für dein heutiges Training.':'Wähle die Geräte, die dir an diesem Ort regelmäßig zur Verfügung stehen.'} Ohne Auswahl trainierst du mit Körpergewicht.</p>
+    <div class="gear-options">${place==='gym'?'<button type="button" data-gym-preset>Standard-Fitnessstudio vorschlagen</button>':''}
+    ${legacy?.some(id=>id>0)?'<button type="button" data-legacy-gear>Bisherige Profilauswahl übernehmen</button>':''}</div>
+    <p role="status"></p>${groupMarkup}<footer><button type="button" data-cancel>Abbrechen</button><button type="submit">${temporary?'Für diese Einheit übernehmen':'Speichern'}</button></footer></form>`;
    document.body.append(dialog);dialog.showModal();
    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-   dialog.querySelector('button').onclick=()=>dialog.close();
+   const notice=dialog.querySelector('[role=status]');
+   dialog.querySelector('[data-cancel]').onclick=()=>dialog.close();
+   function suggest(selection,message){
+    dialog.querySelectorAll('input').forEach(input=>{input.checked=input.checked||selection.includes(Number(input.value));});
+    notice.textContent=message;
+   }
+   const presetButton=dialog.querySelector('[data-gym-preset]'),legacyButton=dialog.querySelector('[data-legacy-gear]');
+   if(presetButton)presetButton.onclick=()=>suggest(gymPreset,'Vorschlag ausgewählt. Prüfe, welche Geräte dein Studio hat, und bestätige deine Auswahl unten.');
+   if(legacyButton)legacyButton.onclick=()=>suggest(legacy,'Bisherige Auswahl ergänzt. Prüfe die Geräte für diesen Ort und bestätige sie unten.');
    dialog.querySelector('form').onsubmit=async event=>{
-    event.preventDefault();const submit=dialog.querySelector('[type=submit]');submit.disabled=true;
+    event.preventDefault();const submit=dialog.querySelector('[type=submit]');
+    if(submit.disabled)return;
+    submit.disabled=true;
     const values=[...dialog.querySelectorAll('input:checked')].map(el=>Number(el.value));
-    if(await api.saveTrainingGear(place,values,{place,equipment:ids}))dialog.close();
-    else{dialog.querySelector('[role=status]').textContent='Speichern nicht möglich. Bitte Ausstattung erneut öffnen.';submit.disabled=false;}
+    if(await api.saveTrainingGear(place,values,saved,temporary))dialog.close();
+    else{notice.textContent='Speichern nicht möglich. Bitte Ausstattung erneut öffnen.';submit.disabled=false;}
    };
+  }
+  function trainingContext({place,locations,gate,saved,temporary}){
+   const disabled=gate.hasDraft?'disabled':'';
+   const title=gate.hasDraft?'Trainingsort der offenen Einheit':'Wo trainierst du heute?';
+   return `<div class="studio-setting"><h3>${title}</h3>
+    <div role="group" aria-label="Trainingsort für diese Einheit">${locations.map(key=>`<button data-place="${key}" aria-pressed="${place===key}" ${disabled}>${places[key]}</button>`).join('')}</div>
+    ${gate.hasDraft?'<button data-gear disabled>Ausstattung ändern</button>':`<p>${temporary?'Ausstattung für diese Einheit angepasst.':saved?'Gespeicherte Ausstattung für diesen Ort.':'An diesem Ort ist noch keine Ausstattung gespeichert.'}</p>
+    <button data-gear>Ausstattung ändern</button> <button data-session-gear>Nur für diese Einheit anpassen</button>`}</div>`;
+  }
+  function trainingContextAction(button){
+   if(button.dataset.place)api.changeTrainingPlace(button.dataset.place);
+   if(button.hasAttribute('data-gear'))editGear();
+   if(button.hasAttribute('data-session-gear'))editGear(true);
   }
   function trainingLanding(week,model){
    const {complete,total,days,index,title,start,workout}=model;
-   const {place,gate}=api.trainingSettings();
+   const context=api.trainingSettings(),{gate}=context;
    const disabled=gate.hasDraft?'disabled':'';
    setMarkup(week,`<div class="studio-training-intro"><small>FITNESS LAB · TRAINING STUDIO</small><h2>Dein Training.</h2></div>
-    <div class="studio-next"><small>${gate.hasDraft?'Offenes Training':start?'Dein Workout · '+safe(model.weekday):'Dein nächstes Workout'}</small><h3>${safe(title)}</h3>
+    <div class="studio-next"><small>${gate.hasDraft?'Offenes Training':start?'Dein Workout · '+safe(model.weekday)+' · '+places[context.place]:'Dein nächstes Workout'}</small><h3>${safe(title)}</h3>
     ${workout?`<dl class="training-totals"><div><dt>Geplante Dauer</dt><dd>${workout.minutes?workout.minutes+' Min.':'–'}</dd></div><div><dt>Übungen</dt><dd>${workout.exercises}</dd></div><div><dt>Sätze</dt><dd>${workout.sets}</dd></div></dl>`:''}
     ${gate.locked?`<p>${safe(gate.reason)}</p>${gate.reviewDate?'<button data-review-day>Ernährungstag prüfen</button>':''}`:''}
     ${gate.hasDraft?`<button class="plan-start" data-view="resume">${gate.locked?'Offene Einheit prüfen':'Training fortsetzen'}</button>`:start?`<button class="plan-start" data-plan-start="${start.day}" ${start.enabled?'':'disabled'}>${start.label.includes('Zusatztraining')?'Zusatztraining starten':'Training starten'}</button>`:''}</div>
-    <div class="studio-setting"><h3>Trainingsort</h3><div role="group" aria-label="Trainingsort für diese Einheit">${[['home','Zuhause'],['gym','Studio']].map(([key,label])=>`<button data-place="${key}" aria-pressed="${place===key}" ${disabled}>${label}</button>`).join('')}</div><button data-gear ${disabled}>Ausstattung ändern</button></div>
+    ${trainingContext(context)}
     <div class="studio-week"><h3>Deine Trainingswoche</h3>${total?`<div class="week-progress">${meter(complete,total,'Abgeschlossene geplante Einheiten',' / '+total)}<span>Einheiten diese Woche</span></div>`:'<p>Kein aktiver Wochenplan verfügbar.</p>'}
     <div class="studio-days">${days.map(d=>`<button data-plan-index="${d.index}" aria-label="${d.label} · ${d.index<0?'Ruhetag':d.done?'Abgeschlossen':'Geplant'}" aria-pressed="${d.index>=0&&d.index===index}" ${d.index<0||gate.hasDraft?'disabled':''}>${d.label}<span aria-hidden="true">${d.done?'✓':d.index<0?'–':'○'}</span></button>`).join('')}</div></div>
     <div class="training-links">${[['plan','Trainingsplan'],['free','Freies Training'],['atlas','Übungsbibliothek'],['history','Trainingshistorie']].map(([key,label])=>`<button data-view="${key}" ${['plan','free'].includes(key)?disabled:''}>${label}<span aria-hidden="true">›</span></button>`).join('')}</div>`);
@@ -72,9 +109,8 @@
     if(d.planStart!==undefined)api.startPlanDay(Number(d.planStart));
     if(d.planIndex!==undefined)api.selectPlanDay(Number(d.planIndex));
     if(d.view)api.openTrainingView(d.view);
-    if(d.place)api.changeTrainingPlace(d.place);
     if(d.reviewDay!==undefined)api.reviewDayConfirmation(gate.reviewDate);
-    if(d.gear!==undefined)editGear();
+    trainingContextAction(button);
    };
   }
   let observedSteps;
@@ -99,6 +135,11 @@
     week.toggleAttribute('data-premium-entry',premiumEntry);
     if(premiumEntry&&body.dataset.trainingView==='home'){
      trainingLanding(week,model);return;
+    }
+    if(premiumEntry&&['plan','free'].includes(body.dataset.trainingView)){
+     setMarkup(week,trainingContext(api.trainingSettings()));
+     week.onclick=event=>{const button=event.target.closest('button:not(:disabled)');if(button)trainingContextAction(button);};
+     return;
     }
     anchor.toggleAttribute('data-same-start',!!start&&anchor.querySelector('[data-today-start]')?.dataset.todayStart===String(start.day));
     setMarkup(week,`<div class="plan-hero"><div class="plan-photo" aria-hidden="true"></div>

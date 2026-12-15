@@ -250,7 +250,7 @@ body[data-training-view=home][data-premium-area=training]>main{max-width:480px;m
 #xpPremiumTraining .studio-days button[aria-pressed=true]{border-color:#b7cba0}
 .studio-days span{display:block}
 #training #xpPremiumTraining .training-links button{width:100%;display:flex;justify-content:space-between;text-align:left;min-height:46px;color:#f4f4e7!important}
-body[data-premium-area=training]:is([data-training-view=plan],[data-training-view=free],[data-training-view=atlas],[data-training-view=history]) #training>:not(#xpTrainingChoice):not(#trainingout):not(#xpMusclePanel):not(#xp3Atlas):not(#xpTrainingReadHistory){display:none!important}
+body[data-premium-area=training]:is([data-training-view=plan],[data-training-view=free],[data-training-view=atlas],[data-training-view=history]) #training>:not(#xpTrainingChoice):not(#trainingout):not(#xpMusclePanel):not(#xp3Atlas):not(#xpTrainingReadHistory):not(#xpPremiumTraining){display:none!important}
 body[data-premium-area=training][data-training-view=free] #training :is(#trainingout,#xp3Atlas),
 body[data-premium-area=training][data-training-view=atlas] #training :is(#trainingout,#xpMusclePanel),
 body[data-premium-area=training]:is([data-training-view=plan],[data-training-view=history]) #training :is(#xp3Atlas,#xpMusclePanel),
@@ -271,3 +271,17 @@ body[data-training-view=plan][data-premium-area=training] #training #trainingout
 body[data-premium-area=training][data-training-view=free] #training>#xpTrainingChoice{display:block!important}
 body[data-premium-area=training][data-training-view=free] #xpTrainingChoice>:not([aria-expanded]):not([onclick*="xp13SetMode"]){display:none}
 body[data-premium-area=training]:is([data-training-view=plan],[data-training-view=atlas],[data-training-view=history]) #training #xpTrainingChoice{display:none!important}
+
+body[data-premium-area=training]:is([data-training-view=atlas],[data-training-view=history]) #training>#xpPremiumTraining{display:none!important}
+#xpPremiumTraining .studio-setting>div,.gear-options{display:flex;flex-wrap:wrap;gap:8px}
+#xpPremiumTraining .studio-setting p{margin:8px 0;font-size:.85em}
+.training-gear-sheet .gear-group{margin:12px 0;padding:0;border:0;min-width:0}
+.training-gear-sheet legend{font-weight:700;margin-bottom:6px}
+.training-gear-sheet .gear-card{display:grid;grid-template-columns:auto 34px minmax(0,1fr);gap:10px;padding:4px 8px;border:1px solid #53634d;border-radius:8px;margin-bottom:5px}
+.training-gear-sheet .gear-card:has(:checked){background:#354734;border-color:#a6b69b}
+.gear-symbol{display:grid;place-items:center;min-height:32px;background:#1a261d;border-radius:5px;color:#cadaba}
+.gear-symbol::before{content:'';display:block;width:18px;height:7px;border:2px solid currentColor;border-inline-width:5px;border-radius:2px}
+.gear-symbol[data-shape=station]::before{width:12px;height:18px;border:2px solid currentColor;border-bottom-width:5px}
+.gear-symbol[data-shape=cardio]::before{width:17px;height:11px;border:2px solid currentColor;border-radius:0 12px 12px 0}
+.gear-symbol[data-shape=accessory]::before{width:12px;height:12px;border:2px solid currentColor;border-radius:50%}
+.training-gear-sheet .gear-options button{min-height:44px;background:#293829;color:#f5f4ed;border:1px solid #819573}

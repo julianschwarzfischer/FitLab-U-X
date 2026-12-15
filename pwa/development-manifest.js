@@ -1,5 +1,5 @@
 const RELEASE={
-  "id": "4.0-bcd42b3a807667e3e36f",
+  "id": "4.0-4a47e0b178ef39978818",
   "directory": "",
   "files": {
     "brand.js": "sha256-uApfUDmR+/QrSZy4/a4RSO49ZPPCBG2qHGxNQMs6Q5Y=",
@@ -11,7 +11,7 @@ const RELEASE={
     "icon-180.png": "sha256-phfID2W7eUfad2mD4Pho3lBjxLV/++eMort2CeVNwYA=",
     "icon-192.png": "sha256-qV/vhnoaBnnQ5MK6YbJxC44otiGERzA2tTLGBrTIhw8=",
     "icon-512.png": "sha256-jVIC5BgcaFxmSDmwPVDuYU5HRK/dbTOmYzPyOUmg3kM=",
-    "index.html": "sha256-mNCpgCQVjeBXj30KTSo9G+YIvK37OIdMPNUgLrjX+jI=",
+    "index.html": "sha256-vAP0x2YkGtnDbvuHZroJIcQAkx47tMP45i2GoI3zG5s=",
     "manifest.json": "sha256-JtxARKeNU4cpv2zr1dL9vi/gyBdkfnESa5HFxSIINyM=",
     "media/design-first/identity-female.webp": "sha256-7kSQBg329iOQj/kz2+LEpm3+9VFC+GkvANbrIdKUapo=",
     "media/design-first/identity-male.webp": "sha256-7uw68eykiZqj0OH2gYQoVgPmbDzkIwQ7TFIdny0dqiM=",
@@ -93,14 +93,14 @@ const RELEASE={
     "premium/food-studio.css": "sha256-ephLCGcCmSt9lf0TIEZ5u1npRZABd1Vl8VecLyHnjGw=",
     "premium/food-studio.html": "sha256-H7PTlv+s6KpvwyKZvBxXfJYGWfQH82m5rjZtrBkG2Fo=",
     "premium/food-studio.js": "sha256-A8rNb33PLtKoVXl3TZCSygd95SiB7BscRBxzzjZoG28=",
-    "premium/identity.html": "sha256-hTd8Y38SvIN/3MJcWL85P9BqG20Q2ldgIA+YNLPFLJY=",
+    "premium/identity.html": "sha256-rOffCCwYQSNAlKi78U+plXgMkIFMepMadx7XvgTE6LE=",
     "premium/navigation.js": "sha256-ML0s8Av5w10i9UncDo1sDnKSVsDWobPbrg64WmGWxUE=",
     "premium/progress.html": "sha256-z5U8weN4/TgJSBv1eVaqGnZwZ2Yoehnwuf4iYi5F+hU=",
     "premium/recovery.html": "sha256-WpMxeM1T0YedJ4l9p5rE1kKFB+XAEcp/QMmJ08spYhw=",
     "premium/settings.html": "sha256-9JHji24kEX3GfRcVsvs0tmYFAdp895mbnFvhqQB5qDM=",
     "premium/studios.js": "sha256-vyQeiWGThnkfPx2jMBzsYvTOBs5TA+2n9PTz/W3QzqU=",
     "premium/vault.html": "sha256-iF642UgR+UKfHWXrsdATT+d38NOihkcf17/Fn6SXBsw=",
-    "unified-premium.css": "sha256-1NdZGOYC/5dbL33OqKFBCtUvI4dZtmKpWR6w6k3wBN0=",
-    "unified-premium.js": "sha256-Acn6MSUNW2Ut373EDHBarDSwsvDnGw/SCL5luQB/IUY="
+    "unified-premium.css": "sha256-FG+w61NrORtQknP0fSTliDsSvDhzRNJQBTOeuIAa9ZM=",
+    "unified-premium.js": "sha256-RvmtKzke0bcpylvuXjMZGVAX4HNReDjoEk2n3u6oAYM="
   }
 };
