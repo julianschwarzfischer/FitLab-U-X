@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "kbVersion": "0.22.0",
+  "revision": "30B.4-C-r1",
+  "records": [
+    {
+      "nativeId": "sq",
+      "exerciseId": "fl:sq",
+      "assignmentId": "d1fd1e9b4caa2f92e795a138c06de17f44bf2d92f65fc2f5d203b67d1b3e1573",
+      "variantKey": "fl:sq#bodyweight",
+      "title": "Kniebeuge mit Körpergewicht",
+      "revision": "r1",
+      "publication": "blocked",
+      "review": null,
+      "identityRights": null,
+      "fields": {
+        "start": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "movement": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "breathing": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "errors": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "safety": {
+          "value": null,
+          "source": null,
+          "rights": null
+        }
+      }
+    },
+    {
+      "nativeId": "pu",
+      "exerciseId": "fl:pu",
+      "assignmentId": "c47b49c0ce390606d3f04db7ce50cdb60312777a75839a579cddf0dc2f232f3d",
+      "variantKey": "fl:pu#wall",
+      "title": "Wandliegestütz",
+      "revision": "r1",
+      "publication": "blocked",
+      "review": null,
+      "identityRights": null,
+      "fields": {
+        "start": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "movement": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "breathing": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "errors": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "safety": {
+          "value": null,
+          "source": null,
+          "rights": null
+        }
+      }
+    },
+    {
+      "nativeId": "db",
+      "exerciseId": "fl:db",
+      "assignmentId": "925a641079ff358158ef3d6e8e7643cf86c1d1ab8a46bb93eed900a560845c2f",
+      "variantKey": "fl:db#contralateral",
+      "title": "Dead Bug · Gegenarm und Gegenbein",
+      "revision": "r1",
+      "publication": "blocked",
+      "review": null,
+      "identityRights": null,
+      "fields": {
+        "start": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "movement": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "breathing": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "errors": {
+          "value": null,
+          "source": null,
+          "rights": null
+        },
+        "safety": {
+          "value": null,
+          "source": null,
+          "rights": null
+        }
+      }
+    }
+  ]
+}
